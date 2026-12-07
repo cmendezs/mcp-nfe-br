@@ -61,17 +61,21 @@ Discovered while diffing the schema package: a new `TCTeSimp` document type
 `BRPgtoVinc`; rule 01 CNPJ check); its events 110300/110301 (`evVincPgto`,
 `evCancVincPgto`) are not.
 
-NT 2026.004 v1.01 (Valor Líquido) and NT 2026.005 v1.00 (Simples Nacional) —
+NT 2026.004 v1.02 (Valor Líquido) and NT 2026.005 v1.01 (Simples Nacional) —
 schema package upgraded to `PL_CTe_400_NT2026.005 RTC SN_1.00_corr.zip`, a
 superset of `PL_CTe_400_NT2026.004 RTC_1.01_corr.zip`. Implemented:
 `vPrest/vTPrestLiq`, `imp/vTotDFe` (RV 365), `emit/tpRegimeIBSCBS` (RV
 1090/1091), `imp/IBSCBS/gTribSN` (RV 1100-1106), and the rename of
-`gPagAntecipado/chCTePagAnt` to `chDFePagAnt`. Deliberately **not**
-implemented:
-- `ide/gMultaJuros` cross-document rules (RV 1074-1077, 1079-1083): they need the
-  SEFAZ database or the data of the referenced CT-e. The group itself, RV 1072
-  (ICMS45 with CST 41), RV 1073 (valid key) and RV 1078 (same emitter, read from the
-  CNPJ in the key) are implemented (NT 2026.004 v1.01, production 2026-12-14).
+`gPagAntecipado/chCTePagAnt` to `chDFePagAnt`, and RV 531 (`vRec` at most
+`vTotDFe`, v1.02). Deliberately **not** implemented:
+- `ide/gMultaJuros` cross-document rules (RV 1074-1077, 1079-1081, 1083): they need
+  the SEFAZ database or the data of the referenced CT-e. The group itself, RV 1072
+  (ICMS45 with CST 41), RV 1073 (valid key), RV 1078 (same emitter, read from the
+  CNPJ in the key) and RV 1082 (`tpCTe` Normal) are implemented (NT 2026.004 v1.02,
+  production 2026-12-14).
+- Government purchase rate exceptions for 2027 and 2028 (RV 316, 321, 326): IBS and
+  CBS rates are not validated.
+- The pipeline modal field `dRefPgto` and the presumed credit reversal event.
 - `imp/ICMS/gICMSPrevistoPagtoAntecip` (RV 1051-1053, production 2027-03-01):
   the bundled XSD declares it as a *sibling alternative* inside the `TImp`
   choice, so it cannot coexist with `ICMS00` under the schema `[Unverified:
@@ -343,7 +347,7 @@ class BRCteVPrest(BaseModel):
         default=None,
         description=(
             "Valor Líquido total da Prestação SEM tributos (vPrest/vTPrestLiq, NT 2026.004 §2). "
-            "`[Verified locally]` — CTe_Nota_Tecnica_2026_004_v101.pdf."
+            "`[Verified locally]` — CTe_Nota_Tecnica_2026_004_v1.02.pdf."
         ),
     )
     v_rec: str = Field(..., description="Valor a Receber")
@@ -988,14 +992,17 @@ class BRCTeDocument(InvoiceDocument):
 
     @model_validator(mode="after")
     def check_multa_juros(self) -> BRCTeDocument:
-        """NT 2026.004 v1.01, stateless rules of the multa e juros group: RV 1072 (ICMS must
-        be CST 41, group ICMS45), RV 1073 (valid reference key, model 57) and RV 1078 (the
-        referenced CT-e has the same emitter, read from the CNPJ embedded in the key).
+        """NT 2026.004 v1.02, stateless rules of the multa e juros group: RV 1072 (ICMS must
+        be CST 41, group ICMS45), RV 1073 (valid reference key, model 57), RV 1078 (the
+        referenced CT-e has the same emitter, read from the CNPJ embedded in the key) and
+        RV 1082 (the multa e juros CT-e has `tpCTe` Normal).
         Not checked (need the SEFAZ database or the referenced document): RV 1074-1077,
-        1079-1083."""
+        1079-1081 and 1083 (same modal)."""
         mj = self.g_multa_juros
         if mj is None:
             return self
+        if self.tp_cte != CTeFinalidade.NORMAL:
+            raise ValueError("Tipo de CT-e de multa e juros deve ser Normal (RV 1082).")
         if not (isinstance(self.imp.icms, BRCteICMS45) and self.imp.icms.cst == "41"):
             raise ValueError(
                 "CT-e de multa e juros não pode ser tributado pelo ICMS: informe ICMS45 com "
@@ -1219,6 +1226,23 @@ class BRCTeDocument(InvoiceDocument):
             raise ValueError(
                 "Para opção pendente pelo CRT 2, gTribSN deve conter apenas gCBSSN — "
                 "NT 2026.005 RV 1106."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def check_v_rec(self) -> BRCTeDocument:
+        """NT 2026.004 v1.02 RV 531: `vRec` must be at most `vTotDFe` (was `vTPrest`).
+        Checked only when `vTotDFe` is declared."""
+        if self.imp.v_tot_dfe is None:
+            return self
+        try:
+            exceeds = Decimal(self.v_prest.v_rec) > Decimal(self.imp.v_tot_dfe)
+        except InvalidOperation:
+            return self
+        if exceeds:
+            raise ValueError(
+                f"Valor a receber ({self.v_prest.v_rec}) deve ser menor ou igual ao valor total "
+                f"do DF-e ({self.imp.v_tot_dfe}) (RV 531)."
             )
         return self
 

@@ -1,5 +1,12 @@
 # mcp-nfe-br — Release Notes
 
+## v0.13.1 (2026-12-07) — CT-e NT 2026.004 v1.02
+
+- New: rule 1082, a multa e juros CT-e must have `tpCTe` Normal.
+- New: rule 531, `vPrest/vRec` must be at most `imp/vTotDFe`, checked when `vTotDFe` is declared.
+- References updated to NT 2026.004 v1.02 and NT 2026.005 v1.01 (both in production on 2026-12-14). No schema change.
+- 364 tests passing (1 skipped); audit gate 0 blocking.
+
 ## v0.13.0 (2026-11-21) — CT-e multa e juros, ICMS45 and pgtoVinc
 
 - New: CT-e `ide/gMultaJuros` (NT 2026.004 v1.01, production 2026-12-14). The model enforces ICMS CST 41 (RV 1072), a valid referenced key (RV 1073) and the same emitter (RV 1078); cross-document rules RV 1074-1077 and 1079-1083 need SEFAZ data and are not checked.

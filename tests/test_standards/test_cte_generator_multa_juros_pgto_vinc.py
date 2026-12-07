@@ -1,4 +1,4 @@
-"""CT-e ICMS45, multa e juros (NT 2026.004 v1.01) and pgtoVinc (NT 2026.001).
+"""CT-e ICMS45, multa e juros (NT 2026.004 v1.02) and pgtoVinc (NT 2026.001).
 
 XSD-validating tests against the bundled CT-e schema (`[Verified locally]`).
 """
@@ -9,7 +9,7 @@ import pytest
 from lxml import etree
 from pydantic import ValidationError
 
-from mcp_nfe_br.models.cte import BRCteICMS45, BRCteImp, BRCteMultaJuros
+from mcp_nfe_br.models.cte import BRCteICMS45, BRCteImp, BRCteMultaJuros, CTeFinalidade
 from mcp_nfe_br.models.invoice import BRPgtoVinc
 from mcp_nfe_br.standards.cte_generator import CTeGenerator
 from mcp_nfe_br.utils.cte_access_key import build_cte_access_key
@@ -133,6 +133,12 @@ def test_multa_juros_rejects_other_model_rv_1073() -> None:
 def test_multa_juros_rejects_other_emitter_rv_1078() -> None:
     with pytest.raises(ValidationError, match="RV 1078"):
         _multa_juros_cte(_ref_key(cnpj=_OTHER_CNPJ))
+
+
+@pytest.mark.parametrize("tp_cte", [CTeFinalidade.COMPLEMENTO_VALORES, CTeFinalidade.SUBSTITUICAO])
+def test_multa_juros_requires_tipo_normal_rv_1082(tp_cte: CTeFinalidade) -> None:
+    with pytest.raises(ValidationError, match="RV 1082"):
+        _multa_juros_cte(_ref_key(), tp_cte=tp_cte)
 
 
 # --- pgtoVinc --------------------------------------------------------------

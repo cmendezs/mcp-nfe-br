@@ -9,16 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-- NF-e/NFC-e: IBS/CBS emission now validates against the official PL_010h_v1.03 schema. Item `IBSCBS` emits `CST` (was `cst`), wraps `vBC`/`gIBSUF`/`gIBSMun`/`vIBS`/`gCBS` in the `gIBSCBS` group, and places `gTribSN` as its sibling. `ISTot` (`vIS`) and `IBSCBSTot` are emitted as children of `total` after `ICMSTot` instead of inside it, and `vNFTot` (`v_nf_tot`) is now emitted. XSD-validating tests cover the item group, the totals and `gTribSN`.
+---
+
+## [0.13.1] - 2026-12-07
+
+### Added
+- CT-e: rule 1082 of Nota Técnica 2026.004 v1.02, a multa e juros CT-e must have `tpCTe` Normal.
+- CT-e: rule 531 of Nota Técnica 2026.004 v1.02, `vPrest/vRec` must be at most `imp/vTotDFe`, checked when `vTotDFe` is declared.
+
+### Changed
+- CT-e references updated to Nota Técnica 2026.004 v1.02 and 2026.005 v1.01 (both in production on 2026-12-14). No schema change.
+
+## [0.13.0] - 2026-11-21
 
 ### Added
 - CT-e: `ide/gMultaJuros` (CT-e de multa e juros, NT 2026.004 v1.01, production 2026-12-14) as `BRCTeDocument.g_multa_juros`. The model enforces the stateless rules: ICMS must be CST 41 (RV 1072), the referenced key must be valid (RV 1073: UF, year, month, CNPJ, model 57, number, `tpEmis`, check digit) and the referenced CT-e must have the same emitter (RV 1078, read from the CNPJ in the key). The cross-document rules (RV 1074-1077, 1079-1083) need SEFAZ data and are not checked.
 - CT-e: `ICMS45` (CST 40, 41, 51, with the optional `vICMSDeson` + `cBenef` pair) as an alternative to `ICMS00` in `BRCteImp.icms`. `BRCteICMS00.cst` is now restricted to `00`.
 - CT-e: `pgtoVinc` (vinculação com a transação de pagamento, NT 2026.001, split payment preparatory for 2027) as `BRCTeDocument.pgto_vinc`, up to 99 entries reusing `BRPgtoVinc`, emitted between `imp` and `infCTeNorm`; validates the receiver CNPJ (rule 01) and unique `idTransacao`. The events 110300 and 110301 are not implemented.
+
+## [0.12.0] - 2026-11-21
+
+### Added
 - NF-e: emitter without `emit/IE` (contribuinte exclusivo do IBS/CBS, NT 2026.007 v1.11, production 2026-11-16). `BREmitente.ie` is now optional and `is_contribuinte_exclusivo_ibs_cbs` reports its absence. The model enforces the stateless rules: NFC-e forbidden (C17-42), CNPJ required (C17-43), no IEST (C18-50), no ICMS group except `finNFe=4` (N01-10), IBS/CBS group on every item (UB12-11). The generator omits `IE` and the ICMS group. CCC/LCC-RFB lookups, the `indExcIBSCBS` CFOP table and the `tpNFCredito=03` exception are SEFAZ-side or not modeled.
 - NF-e: authorization routing for such documents. `get_endpoint(..., contribuinte_exclusivo_ibs_cbs=True)` and `SefazClient(..., contribuinte_exclusivo_ibs_cbs=True)` use the SVRS web service whatever the emitter's UF (C17-11); `br__submit_nfe` detects a model 55 document without `emit/IE` automatically, and `br__consult_sefaz_status` gains the same flag.
 - NF-e: IBS/CBS monofásico (`gIBSCBSMono`, `TMonofasia` of NT 2025.002 v1.50) at item level (`BRGrupoIBSCBS.g_ibscbs_mono`) and `IBSCBSTot/gMono` totals (`BRGrupoIBSCBSTot.g_mono`), with Ad Rem / Ad Valorem choices per tax, padrão, retenção, retido and biocombustível subgroups. XSD-validated against PL_010h_v1.03; the monofásico group is exclusive with the `gIBSCBS` fields, as in the schema.
+
+## [0.11.1] - 2026-11-21
+
+### Fixed
+- NF-e/NFC-e: IBS/CBS emission now validates against the official PL_010h_v1.03 schema. Item `IBSCBS` emits `CST` (was `cst`), wraps `vBC`/`gIBSUF`/`gIBSMun`/`vIBS`/`gCBS` in the `gIBSCBS` group, and places `gTribSN` as its sibling. `ISTot` (`vIS`) and `IBSCBSTot` are emitted as children of `total` after `ICMSTot` instead of inside it, and `vNFTot` (`v_nf_tot`) is now emitted. XSD-validating tests cover the item group, the totals and `gTribSN`.
+
+## [0.11.0] - 2026-11-16
+
+### Added
 - NF-e/NFC-e: `prod/vUnComLiq` + `vProdLiq` (`v_un_com_liq`, `v_prod_liq`) and `total/vProdLiqTot` (`v_prod_liq_tot`) from Nota Técnica 2026.008 v1.01, with rules I11c-20, W01a-10 and W01a-20.
 - NF-e/NFC-e: `emit/tpRegimeIBSCBS` (`tp_regime_ibscbs`), `prod/cAtivSN` (`c_ativ_sn`), item `gTribSN` and total `gTribSN` from Nota Técnica 2026.005 v1.00, with the total rules W59h-10, W59h-20, W59i-10 and W59j-10.
 - NF-e/NFC-e: group YC `gPgtoVinc` (`g_pgto_vinc`, split-payment linkage) from Nota Técnica 2026.006 v1.01.
@@ -29,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Known limitations
 - The existing item-level `IBSCBS` and total `IBSCBSTot` emission does not validate against the official schema (element name casing and `IBSCBSTot` placement inside `ICMSTot`). New `gTribSN` output follows the schema element order but sits inside that structure; fixing the surrounding IBS/CBS emission is tracked separately.
 - `ICMSPrevistoPagtoAntecip` (NT 2026.008, enforcement from 2027-03-01) and the new events (110300, 412140) are not implemented.
+
+## [0.10.0] - 2026-11-16
 
 ### Added
 - CT-e: `vPrest/vTPrestLiq` (`v_tprest_liq`) and `imp/vTotDFe` (`v_tot_dfe`, rule 365) from Nota Técnica 2026.004 v1.01 (Valor Líquido).

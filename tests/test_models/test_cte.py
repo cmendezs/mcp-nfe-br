@@ -382,6 +382,19 @@ def test_cte_pending_option_regimes_rv_1105_1106() -> None:
     make_cte(emitente=emit3, imp=_imp_sn(_sn(ibs=False, cbs=True)))
 
 
+@pytest.mark.parametrize(("v_rec", "ok"), [("100.00", True), ("100.01", False)])
+def test_cte_v_rec_at_most_v_tot_dfe_rv_531(v_rec: str, ok: bool) -> None:
+    overrides = {
+        "v_prest": {"v_tprest": "100.00", "v_rec": v_rec},
+        "imp": BRCteImp(icms=make_cte().imp.icms, v_tot_dfe="100.00"),
+    }
+    if ok:
+        assert make_cte(**overrides).v_prest.v_rec == v_rec
+    else:
+        with pytest.raises(ValidationError, match="RV 531"):
+            make_cte(**overrides)
+
+
 def test_cte_v_tot_dfe_rv_365_2026_repeats_vtprest() -> None:
     cte = make_cte(imp=BRCteImp(icms=make_cte().imp.icms, v_tot_dfe="100.00"))
     assert cte.imp.v_tot_dfe == "100.00"
