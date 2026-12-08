@@ -235,16 +235,27 @@ async def br__submit_cte(
         return {"error": str(exc)}
 
     gate = ConfirmationGate.get_default()
-    if not gate.is_confirmed(confirmation_token):
+    action = "br__submit_cte"
+    payload = {
+        "c_uf": c_uf,
+        "cert_path": cert_path,
+        "endpoint_override": endpoint_override,
+        "xml_content": xml_content,
+        "xml_base64": xml_base64,
+        "tp_amb": tp_amb,
+        "cert_password": cert_password,
+    }
+    if not gate.is_confirmed(confirmation_token, action=action, payload=payload):
         env_label = "produção" if ambiente == TipoAmbiente.PRODUCAO else "homologação"
         return gate.pending_response(
-            action="br__submit_cte",
+            action=action,
             summary=(
                 f"Submeter CT-e à autorização SEFAZ ({env_label}, cUF={c_uf}). "
                 "Documentos autorizados em produção tornam-se fiscalmente válidos "
                 "e não podem ser retratados."
             ),
             token=confirmation_token,
+            payload=payload,
         )
 
     client = SefazCTeClient(
@@ -311,15 +322,29 @@ async def br__cancel_cte(
         return {"error": str(exc)}
 
     gate = ConfirmationGate.get_default()
-    if not gate.is_confirmed(confirmation_token):
+    action = "br__cancel_cte"
+    payload = {
+        "ch_cte": ch_cte,
+        "c_orgao": c_orgao,
+        "cnpj": cnpj,
+        "dh_evento": dh_evento,
+        "n_prot": n_prot,
+        "x_just": x_just,
+        "cert_path": cert_path,
+        "endpoint_override": endpoint_override,
+        "tp_amb": tp_amb,
+        "cert_password": cert_password,
+    }
+    if not gate.is_confirmed(confirmation_token, action=action, payload=payload):
         env_label = "produção" if ambiente == TipoAmbiente.PRODUCAO else "homologação"
         return gate.pending_response(
-            action="br__cancel_cte",
+            action=action,
             summary=(
                 f"Cancelar CT-e {ch_cte} via SEFAZ ({env_label}). "
                 "Cancelamentos homologados em produção não podem ser desfeitos."
             ),
             token=confirmation_token,
+            payload=payload,
         )
 
     event_xml = build_cancelamento_event_xml(
@@ -406,15 +431,28 @@ async def br__correct_cte(
         return {"error": str(exc)}
 
     gate = ConfirmationGate.get_default()
-    if not gate.is_confirmed(confirmation_token):
+    action = "br__correct_cte"
+    payload = {
+        "ch_cte": ch_cte,
+        "c_orgao": c_orgao,
+        "cnpj": cnpj,
+        "dh_evento": dh_evento,
+        "correcoes": correcoes,
+        "cert_path": cert_path,
+        "endpoint_override": endpoint_override,
+        "tp_amb": tp_amb,
+        "cert_password": cert_password,
+    }
+    if not gate.is_confirmed(confirmation_token, action=action, payload=payload):
         env_label = "produção" if ambiente == TipoAmbiente.PRODUCAO else "homologação"
         return gate.pending_response(
-            action="br__correct_cte",
+            action=action,
             summary=(
                 f"Emitir Carta de Correção para o CT-e {ch_cte} via SEFAZ ({env_label}). "
                 "CC-e homologada em produção não pode ser retratada."
             ),
             token=confirmation_token,
+            payload=payload,
         )
 
     try:

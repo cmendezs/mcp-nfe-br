@@ -169,16 +169,27 @@ async def br__submit_nfse(
         return {"error": str(exc)}
 
     gate = ConfirmationGate.get_default()
-    if not gate.is_confirmed(confirmation_token):
+    action = "br__submit_nfse"
+    payload = {
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "xml_content": xml_content,
+        "xml_base64": xml_base64,
+        "tp_amb": tp_amb,
+        "scope": scope,
+        "endpoint_override": endpoint_override,
+    }
+    if not gate.is_confirmed(confirmation_token, action=action, payload=payload):
         env_label = "produção" if ambiente == TipoAmbiente.PRODUCAO else "homologação"
         return gate.pending_response(
-            action="br__submit_nfse",
+            action=action,
             summary=(
                 f"Submeter DPS ao ADN NFS-e Nacional ({env_label}). "
                 "Documentos gerados em produção tornam-se fiscalmente válidos "
                 "e não podem ser retratados."
             ),
             token=confirmation_token,
+            payload=payload,
         )
 
     oauth = build_govbr_oauth(
@@ -271,15 +282,26 @@ async def br__cancel_nfse(
         return {"error": str(exc)}
 
     gate = ConfirmationGate.get_default()
-    if not gate.is_confirmed(confirmation_token):
+    action = "br__cancel_nfse"
+    payload = {
+        "ch_nfse": ch_nfse,
+        "motivo": motivo,
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "tp_amb": tp_amb,
+        "scope": scope,
+        "endpoint_override": endpoint_override,
+    }
+    if not gate.is_confirmed(confirmation_token, action=action, payload=payload):
         env_label = "produção" if ambiente == TipoAmbiente.PRODUCAO else "homologação"
         return gate.pending_response(
-            action="br__cancel_nfse",
+            action=action,
             summary=(
                 f"Cancelar NFS-e {ch_nfse} no ADN ({env_label}). "
                 "Cancelamento em produção é irreversível."
             ),
             token=confirmation_token,
+            payload=payload,
         )
 
     oauth = build_govbr_oauth(

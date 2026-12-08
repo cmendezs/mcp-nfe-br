@@ -1,5 +1,10 @@
 # mcp-nfe-br — Release Notes
 
+## v0.13.2 (2026-12-08): confirmation tokens bound to the call
+
+- Security: a confirmation token now only confirms the tool and the arguments it was issued for. Previously any unexpired token was accepted, so a token issued for one sign, submit or delete tool could execute another one, or the same one with different arguments.
+- Lower-bound pin on `mcp-einvoicing-core` raised to `>=1.39.0`.
+
 ## v0.13.1 (2026-12-07) — CT-e NT 2026.004 v1.02
 
 - New: rule 1082, a multa e juros CT-e must have `tpCTe` Normal.

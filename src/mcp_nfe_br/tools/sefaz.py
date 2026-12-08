@@ -135,16 +135,28 @@ async def br__submit_nfe(
         return {"error": str(exc)}
 
     gate = ConfirmationGate.get_default()
-    if not gate.is_confirmed(confirmation_token):
+    action = "br__submit_nfe"
+    payload = {
+        "c_uf": c_uf,
+        "id_lote": id_lote,
+        "cert_path": cert_path,
+        "xml_content": xml_content,
+        "xml_base64": xml_base64,
+        "tp_amb": tp_amb,
+        "cert_password": cert_password,
+        "endpoint_override": endpoint_override,
+    }
+    if not gate.is_confirmed(confirmation_token, action=action, payload=payload):
         env_label = "produção" if ambiente == TipoAmbiente.PRODUCAO else "homologação"
         return gate.pending_response(
-            action="br__submit_nfe",
+            action=action,
             summary=(
                 f"Submeter NF-e/NFC-e (lote {id_lote}) à autorização SEFAZ "
                 f"({env_label}, cUF={c_uf}). Documentos autorizados em produção "
                 "tornam-se fiscalmente válidos e não podem ser retratados."
             ),
             token=confirmation_token,
+            payload=payload,
         )
 
     client = SefazClient(
@@ -213,15 +225,29 @@ async def br__distribute_dfe(
         return {"error": str(exc)}
 
     gate = ConfirmationGate.get_default()
-    if not gate.is_confirmed(confirmation_token):
+    action = "br__distribute_dfe"
+    payload = {
+        "c_uf_autor": c_uf_autor,
+        "document_id": document_id,
+        "cert_path": cert_path,
+        "document_id_type": document_id_type,
+        "tp_amb": tp_amb,
+        "ult_nsu": ult_nsu,
+        "nsu": nsu,
+        "ch_nfe": ch_nfe,
+        "cert_password": cert_password,
+        "endpoint_override": endpoint_override,
+    }
+    if not gate.is_confirmed(confirmation_token, action=action, payload=payload):
         env_label = "produção" if ambiente == TipoAmbiente.PRODUCAO else "homologação"
         return gate.pending_response(
-            action="br__distribute_dfe",
+            action=action,
             summary=(
                 f"Consultar NFeDistribuicaoDFe para {document_id_type}={document_id} "
                 f"({env_label}). Retorna documentos fiscais associados ao certificado."
             ),
             token=confirmation_token,
+            payload=payload,
         )
 
     client = SefazClient(
