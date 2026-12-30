@@ -353,6 +353,7 @@ uv run mypy src/mcp_nfe_br
 | 🇲🇽 México | [mcp-cfdi-mx](https://github.com/cmendezs/mcp-cfdi-mx) |
 | 🇵🇱 Polônia | [mcp-ksef-pl](https://github.com/cmendezs/mcp-ksef-pl) |
 | 🇸🇬 Singapura | [mcp-invoicenow-sg](https://github.com/cmendezs/mcp-invoicenow-sg) |
+| 🇸🇰 Eslováquia | [mcp-elektronicka-faktura-sk](https://github.com/cmendezs/mcp-elektronicka-faktura-sk) |
 | 🇪🇸 Espanha | [mcp-facturacion-electronica-es](https://github.com/cmendezs/mcp-facturacion-electronica-es) |
 | 🇦🇪 Emirados Árabes Unidos | [mcp-einvoicing-ae](https://github.com/cmendezs/mcp-einvoicing-ae) |
 
