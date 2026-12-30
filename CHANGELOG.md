@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.13.3] - 2026-12-31
+
+### Security
+- `br__consult_nfse_status` and `br__cancel_nfse` require `ch_nfse` to match the official access key format (`NFS` followed by 50 digits) before placing it in the ADN API path. Other values could previously redirect the request to another endpoint of the same host.
+
+### Changed
+- Lower-bound pin on `mcp-einvoicing-core` raised to `>=1.43.0`.
+
+---
+
 ## [0.13.2] - 2026-12-08
 
 ### Security

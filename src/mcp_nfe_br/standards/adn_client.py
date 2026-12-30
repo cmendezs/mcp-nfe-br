@@ -23,6 +23,7 @@ import logging
 
 from mcp_einvoicing_core.exceptions import PlatformError
 from mcp_einvoicing_core.http_client import AuthMode, BaseEInvoicingClient, OAuthValues
+from mcp_einvoicing_core.path_safety import safe_path_segment
 from mcp_einvoicing_core.xml_utils import mark_untrusted_fields, safe_fromstring
 
 from mcp_nfe_br.models.invoice import TipoAmbiente
@@ -58,6 +59,11 @@ def _parse_adn_xml_response(content: bytes) -> dict[str, object]:
         ).decode("utf-8")
 
     return mark_untrusted_fields(result, _ADN_UNTRUSTED_FIELDS)
+
+
+def _access_key(ch_nfse: str) -> str:
+    """Validate an NFS-e access key (``TSChaveNFSe``) before using it in a URL."""
+    return safe_path_segment(ch_nfse, "chNFSe", r"NFS[0-9]{50}")
 
 
 class ADNClient(BaseEInvoicingClient):
@@ -128,7 +134,7 @@ class ADNClient(BaseEInvoicingClient):
         """
         client = await self._get_client()
         response = await client.get(
-            f"{self._base_url}/api/v1/nfse/{ch_nfse}",
+            f"{self._base_url}/api/v1/nfse/{_access_key(ch_nfse)}",
         )
         if not response.is_success:
             raise PlatformError(
@@ -159,6 +165,7 @@ class ADNClient(BaseEInvoicingClient):
         """
         from lxml import etree
 
+        _access_key(ch_nfse)
         pedido = etree.Element("pedCancNFSe")
         etree.SubElement(pedido, "chNFSe").text = ch_nfse
         etree.SubElement(pedido, "xMotivo").text = motivo
@@ -166,7 +173,7 @@ class ADNClient(BaseEInvoicingClient):
 
         client = await self._get_client()
         response = await client.post(
-            f"{self._base_url}/api/v1/nfse/{ch_nfse}/cancelar",
+            f"{self._base_url}/api/v1/nfse/{_access_key(ch_nfse)}/cancelar",
             content=body,
             headers={"Content-Type": "application/xml; charset=utf-8"},
         )

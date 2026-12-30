@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-07T22:08:00.929161+00:00",
+  "generated_at": "2026-12-31T12:05:43.108685+00:00",
   "pkg_name": "mcp-nfe-br",
-  "pkg_version": "0.13.2",
-  "core_version": "1.39.0",
+  "pkg_version": "0.13.3",
+  "core_version": "1.43.0",
   "core_version_compatible": true,
   "exit_code": 1,
   "total_blocking": 0,
-  "total_warnings": 18,
+  "total_warnings": 31,
   "checks": [
     {
       "check_id": "CHECK_1",
@@ -15,7 +15,7 @@
       "skipped": false,
       "skip_reason": "",
       "blocking_count": 0,
-      "warning_count": 18,
+      "warning_count": 31,
       "findings": [
         {
           "check_id": "CHECK_1",
@@ -208,6 +208,13 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.digital_signature.Any",
+          "message": "Core symbol 'Any' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.digital_signature.BaseDocumentSigner",
@@ -226,6 +233,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.digital_signature.CAdESSignerConfig",
           "message": "Intentionally overridden by mcp-nfe-br."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.digital_signature.PEMSigningMaterial",
+          "message": "Core symbol 'PEMSigningMaterial' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -278,6 +292,13 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.digital_signature.canonicalize_c14n11",
+          "message": "Core symbol 'canonicalize_c14n11' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.digital_signature.dataclass",
@@ -306,10 +327,24 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.digital_signature.load_pem_signing_material",
+          "message": "Core symbol 'load_pem_signing_material' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.digital_signature.safe_fromstring",
           "message": "Intentionally overridden by mcp-nfe-br."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.digital_signature.sign_data",
+          "message": "Core symbol 'sign_data' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -397,10 +432,38 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931Attachment",
+          "message": "Core symbol 'EN16931Attachment' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ExtendedInvoice",
+          "message": "Core symbol 'EN16931ExtendedInvoice' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ExtendedLineItem",
+          "message": "Core symbol 'EN16931ExtendedLineItem' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.EN16931Invoice",
           "message": "Intentionally overridden by mcp-nfe-br."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ItemClassification",
+          "message": "Core symbol 'EN16931ItemClassification' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -422,6 +485,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.EN16931PaymentMeans",
           "message": "Intentionally overridden by mcp-nfe-br."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931SellerContact",
+          "message": "Core symbol 'EN16931SellerContact' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -457,6 +527,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.model_validator",
           "message": "Intentionally overridden by mcp-nfe-br."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.time",
+          "message": "Core symbol 'time' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -499,6 +576,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.exceptions.SchematronValidationError",
           "message": "Intentionally overridden by mcp-nfe-br."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.exceptions.UnsafePathError",
+          "message": "Core symbol 'UnsafePathError' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -660,6 +744,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.http_client.parsedate_to_datetime",
           "message": "Intentionally overridden by mcp-nfe-br."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.http_client.reject_dot_segments",
+          "message": "Core symbol 'reject_dot_segments' is neither imported by mcp-nfe-br nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -1406,7 +1497,7 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp-einvoicing-core",
-          "message": "Installed: 1.39.0 | Declared range: >=1.39.0,<2.0.0 | Compatible: True"
+          "message": "Installed: 1.43.0 | Declared range: >=1.43.0,<2.0.0 | Compatible: True"
         }
       ]
     },
@@ -1523,21 +1614,21 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp_nfe_br.validators.nfe_xsd._SCHEMA_PACKAGE",
-          "message": "mcp_nfe_br.validators.nfe_xsd._SCHEMA_PACKAGE resolves to /Users/christophe/Documents/Claude/Projects/mcp-einvoicing/mcp-nfe-br/src/mcp_nfe_br/schemas/nfe, inside the installed package."
+          "message": "mcp_nfe_br.validators.nfe_xsd._SCHEMA_PACKAGE resolves to mcp_nfe_br/schemas/nfe, inside the installed package."
         },
         {
           "check_id": "CHECK_7",
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp_nfe_br.validators.nfse_xsd._SCHEMA_PACKAGE",
-          "message": "mcp_nfe_br.validators.nfse_xsd._SCHEMA_PACKAGE resolves to /Users/christophe/Documents/Claude/Projects/mcp-einvoicing/mcp-nfe-br/src/mcp_nfe_br/schemas/nfse, inside the installed package."
+          "message": "mcp_nfe_br.validators.nfse_xsd._SCHEMA_PACKAGE resolves to mcp_nfe_br/schemas/nfse, inside the installed package."
         },
         {
           "check_id": "CHECK_7",
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp_nfe_br.validators.cte_xsd._SCHEMA_PACKAGE",
-          "message": "mcp_nfe_br.validators.cte_xsd._SCHEMA_PACKAGE resolves to /Users/christophe/Documents/Claude/Projects/mcp-einvoicing/mcp-nfe-br/src/mcp_nfe_br/schemas/cte, inside the installed package."
+          "message": "mcp_nfe_br.validators.cte_xsd._SCHEMA_PACKAGE resolves to mcp_nfe_br/schemas/cte, inside the installed package."
         }
       ]
     },

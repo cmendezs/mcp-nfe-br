@@ -1,5 +1,10 @@
 # mcp-nfe-br — Release Notes
 
+## v0.13.3 (2026-12-31): NFS-e access key checked before use in a URL
+
+- Security: `br__consult_nfse_status` and `br__cancel_nfse` require `ch_nfse` to be `NFS` followed by 50 digits.
+- Lower-bound pin on `mcp-einvoicing-core` raised to `>=1.43.0`.
+
 ## v0.13.2 (2026-12-08): confirmation tokens bound to the call
 
 - Security: a confirmation token now only confirms the tool and the arguments it was issued for. Previously any unexpired token was accepted, so a token issued for one sign, submit or delete tool could execute another one, or the same one with different arguments.
