@@ -345,12 +345,14 @@ uv run mypy src/mcp_nfe_br
 | 🌍 Global | [mcp-einvoicing-core](https://github.com/cmendezs/mcp-einvoicing-core) |
 | 🇧🇪 Bélgica | [mcp-einvoicing-be](https://github.com/cmendezs/mcp-einvoicing-be) |
 | 🇧🇷 Brasil | [mcp-nfe-br](https://github.com/cmendezs/mcp-nfe-br) |
+| 🇭🇷 Croácia | [mcp-eracun-hr](https://github.com/cmendezs/mcp-eracun-hr) |
 | 🇫🇷 França | [mcp-facture-electronique-fr](https://github.com/cmendezs/mcp-facture-electronique-fr) |
 | 🇩🇪 Alemanha | [mcp-einvoicing-de](https://github.com/cmendezs/mcp-einvoicing-de) |
 | 🇬🇷 Grécia | [mcp-mydata-gr](https://github.com/cmendezs/mcp-mydata-gr) |
 | 🇮🇳 Índia | [mcp-einvoicing-in](https://github.com/cmendezs/mcp-einvoicing-in) |
 | 🇮🇹 Itália | [mcp-fattura-elettronica-it](https://github.com/cmendezs/mcp-fattura-elettronica-it) |
 | 🇲🇽 México | [mcp-cfdi-mx](https://github.com/cmendezs/mcp-cfdi-mx) |
+| 🇴🇲 Omã | [mcp-fawtara-om](https://github.com/cmendezs/mcp-fawtara-om) |
 | 🇵🇱 Polônia | [mcp-ksef-pl](https://github.com/cmendezs/mcp-ksef-pl) |
 | 🇷🇴 Romênia | [mcp-efactura-ro](https://github.com/cmendezs/mcp-efactura-ro) |
 | 🇸🇦 Arábia Saudita | [mcp-zatca-sa](https://github.com/cmendezs/mcp-zatca-sa) |
