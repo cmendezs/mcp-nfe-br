@@ -1,101 +1,30 @@
-"""Tests for mcp_nfe_br.tools.nfse — NFS-e ADN submission tools (Sprint 5)."""
+"""NFS-e transmission is not provided (no verified API)."""
 
-import os
+import importlib.util
+import sys
+from pathlib import Path
 
 import pytest
 
-from mcp_nfe_br.tools.nfse import (
-    br__cancel_nfse,
-    br__consult_nfse_status,
-    br__submit_nfse,
-)
+from mcp_nfe_br import server
+from mcp_nfe_br.tools import nfse
 
 
-class TestSubmitNfse:
-    """br__submit_nfse tool tests."""
+async def test_network_tools_are_not_registered() -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    from gen_tool_reference import _find_fastmcp
 
-    @pytest.mark.asyncio
-    async def test_submit_nfse_invalid_tp_amb(self):
-        result = await br__submit_nfse(
-            client_id="id", client_secret="secret", xml_content="<DPS/>", tp_amb="9"
-        )
-        assert "error" in result
-        assert "tp_amb" in result["error"]
+    names = {tool.name for tool in await _find_fastmcp(server).list_tools()}
 
-    @pytest.mark.asyncio
-    async def test_submit_nfse_read_only_blocked(self, monkeypatch):
-        monkeypatch.setenv("BR_READ_ONLY", "1")
-        result = await br__submit_nfse(client_id="id", client_secret="secret", xml_content="<DPS/>")
-        assert "error" in result
-
-    @pytest.mark.asyncio
-    async def test_submit_nfse_requires_confirmation(self):
-        if os.environ.get("BR_READ_ONLY") == "1":
-            pytest.skip("BR_READ_ONLY is set")
-        result = await br__submit_nfse(client_id="id", client_secret="secret", xml_content="<DPS/>")
-        assert "pending" in str(result).lower() or "confirmation" in str(result).lower()
-
-    @pytest.mark.asyncio
-    async def test_submit_nfse_no_xml(self):
-        result = await br__submit_nfse(client_id="id", client_secret="secret")
-        assert "error" in result
+    assert "br__generate_nfse" in names
+    assert not {n for n in names if "nfse" in n} - {
+        "br__generate_nfse",
+        "br__validate_nfse_xml",
+        "br__sign_nfse",
+    }
 
 
-class TestConsultNfseStatus:
-    """br__consult_nfse_status tool tests."""
-
-    @pytest.mark.asyncio
-    async def test_consult_invalid_tp_amb(self):
-        result = await br__consult_nfse_status(
-            ch_nfse="NFS" + "0" * 50, client_id="id", client_secret="secret", tp_amb="X"
-        )
-        assert "error" in result
-
-
-class TestCancelNfse:
-    """br__cancel_nfse tool tests."""
-
-    @pytest.mark.asyncio
-    async def test_cancel_nfse_invalid_tp_amb(self):
-        result = await br__cancel_nfse(
-            ch_nfse="NFS" + "0" * 50,
-            motivo="teste",
-            client_id="id",
-            client_secret="secret",
-            tp_amb="X",
-        )
-        assert "error" in result
-
-    @pytest.mark.asyncio
-    async def test_cancel_nfse_read_only_blocked(self, monkeypatch):
-        monkeypatch.setenv("BR_READ_ONLY", "1")
-        result = await br__cancel_nfse(
-            ch_nfse="NFS" + "0" * 50,
-            motivo="teste",
-            client_id="id",
-            client_secret="secret",
-        )
-        assert "error" in result
-
-    @pytest.mark.asyncio
-    async def test_cancel_nfse_requires_confirmation(self):
-        if os.environ.get("BR_READ_ONLY") == "1":
-            pytest.skip("BR_READ_ONLY is set")
-        result = await br__cancel_nfse(
-            ch_nfse="NFS" + "0" * 50,
-            motivo="teste",
-            client_id="id",
-            client_secret="secret",
-        )
-        assert "pending" in str(result).lower() or "confirmation" in str(result).lower()
-
-
-class TestSecretNotInLogs:
-    """BR-SH-1 parity: gov.br client_secret must not appear in log records."""
-
-    @pytest.mark.asyncio
-    async def test_submit_nfse_password_not_in_logs(self, caplog):
-        secret = "GOVBR_SECRET_MUST_NOT_LEAK"
-        await br__submit_nfse(client_id="id", client_secret=secret, xml_content="<DPS/>")
-        for record in caplog.records:
-            assert secret not in record.getMessage()
+@pytest.mark.parametrize("module", ["adn_client", "govbr_auth"])
+def test_network_modules_are_removed(module: str) -> None:
+    assert importlib.util.find_spec(f"mcp_nfe_br.standards.{module}") is None
+    assert not hasattr(nfse, "br__submit_nfse")

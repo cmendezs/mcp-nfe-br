@@ -1,5 +1,12 @@
 # mcp-nfe-br — Release Notes
 
+## v0.15.0 (2027-01-02): NFS-e Nacional layout 1.02
+
+- DPS layout 1.02 (NT 009 v1.02) is the default; layout 1.01 stays available through `versao`.
+- New `dest` and declared `IBSCBS` groups. **Breaking:** new shape for `ibscbs`.
+- Fix: the DPS `Id` now uses type code `1` for CPF and `2` for CNPJ.
+- **Breaking, removed:** `br__submit_nfse`, `br__consult_nfse_status` and `br__cancel_nfse`. Their API was inferred and did not match the official manuals.
+
 ## v0.14.0 (2027-01-02): NF-e/NFC-e NT 2025.002 v1.62
 
 - Schema package `PL_010i_v1.03` with the new fields `gIdentificacaoAdicional`, `gContranotaPR`, `cCIBObra`, `indBemMovelUsado`, `identProd`, `vItem`, `gRedBC` and `indTransicao408`.

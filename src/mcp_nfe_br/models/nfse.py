@@ -1,32 +1,32 @@
 """Brazilian NFS-e Nacional (ADN) document model.
 
-Models the Declaração de Prestação de Serviços (DPS), schema v1.01, namespace
-``http://www.sped.fazenda.gov.br/nfse``. The contributor creates and optionally
-signs a DPS and submits it to the Ambiente de Dados Nacional (ADN) via gov.br
-OAuth2 authentication. ADN validates the DPS, generates the NFS-e, and returns
-the signed NFSe document.
+Models the Declaração de Prestação de Serviços (DPS), namespace
+``http://www.sped.fazenda.gov.br/nfse``, layout 1.02 (NT 009 v1.02, default)
+and layout 1.01. This package builds, validates and signs the DPS. It does not transmit it to the
+national system.
 
-DPS structure (`TCDPS` in tiposComplexos_v1.01.xsd `[Verified locally]`):
-- ``<DPS versao="1.01">`` → root element
+DPS structure (`TCDPS` in tiposComplexos_v1.02.xsd `[Verified locally]`):
+- ``<DPS versao="1.02">`` → root element
   - ``<infDPS Id="DPS...">`` → signed element (optional ``<Signature>``)
-    - fields: tpAmb, dhEmi, verAplic, serie, nDPS, dCompet, tpEmit, cLocEmi,
-              optional subst, prest, optional toma/interm, serv, valores,
-              optional IBSCBS
+    - fields: tpAmb, dhEmi, verAplic, serie, nDPS, dCompet, tpEmit, finNFSe,
+              cLocEmi, prest, optional toma, indDest, optional dest, serv,
+              valores, optional IBSCBS
+Layout 1.01 has no ``finNFSe``, ``indDest`` or ``dest`` at this level.
 
 DPS ID format (``TSIdDPS``, 45 chars, pattern ``DPS[0-9]{42}``)
 `[Verified locally — tiposSimples_v1.01.xsd]`:
-  "DPS" + cLocEmi(7) + tpInscFederal(1) + inscFederal(14, CPF padded 000 left)
+  "DPS" + cLocEmi(7) + tpInscFederal(1: "1" CPF, "2" CNPJ) + inscFederal(14, CPF padded 000 left)
   + serie(5, zero-padded) + nDPS(15, zero-padded)
 
 Signature algorithm: RSA-SHA1 default `[Unverified — NFS-e manuals in local
 bundle not yet read; assumed same as NF-e pending manual verification from
 mcp-nfe-br/specs/nfse/]`.
 
-IBS/CBS: ``BRGrupoIBSCBS`` from ``invoice.py`` is reused for ``IBSCBS`` group.
-``BRGrupoIBSCBSTot`` is not emitted in DPS (document-level totals belong to
-the NFS-e returned by ADN, not the DPS submitted by the contributor).
+IBS/CBS: ``NFSeIBSCBS`` models the declared DPS group (CST, cClassTrib and
+related indicators). Values and totals are calculated by the national system
+and returned in the NFS-e.
 
-Omitted optional groups (``[NEED: not modeled for v0.5.0]``):
+Optional groups that are not modeled:
 - ``subst`` (NFS-e substitution)
 - ``interm`` (intermediary party)
 - ``comExt`` (foreign trade / export)
@@ -34,20 +34,22 @@ Omitted optional groups (``[NEED: not modeled for v0.5.0]``):
 - ``atvEvento`` (events)
 - ``infoCompl`` (complementary info)
 - ``vDescCondIncond`` (conditional/unconditional discounts)
-- ``vDedRed`` (deduction/reduction)
+- ``vAjusteBC`` (tax base adjustments; ``vDedRed`` in layout 1.01)
 - ``tribFed`` (federal taxes on services: PIS, COFINS, IR, CSLL, INSS, INSS-PR)
 - ``exigSusp`` (suspended exigibility)
 - ``BM`` (municipal benefit)
+- ``imovel``, ``bensMoveis``, ``condominios`` (IBS/CBS sub-groups)
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Literal
 
 from mcp_einvoicing_core.models import InvoiceDocument
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from mcp_nfe_br.models.invoice import BRGrupoIBSCBS, TipoAmbiente
+from mcp_nfe_br.models.invoice import TipoAmbiente
 from mcp_nfe_br.utils.document_ids import validate_cnpj, validate_cpf
 
 
@@ -409,16 +411,111 @@ class NFSeValores(BaseModel):
     tot_trib: NFSeTotTrib = Field(..., description="Total aproximado de tributos (obrigatório)")
 
 
+class NFSeDestinatario(BaseModel):
+    """Destinatário do serviço (``TCRTCInfoDest``, layout 1.02).
+
+    Informe somente quando o destinatário não for o próprio tomador. O gerador
+    emite ``indDest=1`` quando este grupo existe e ``indDest=0`` quando não
+    existe (regras E0908 e E0910 do Anexo I). Destinatários no exterior
+    (``NIF``/``cNaoNIF``) não são modelados.
+    """
+
+    cnpj: str | None = Field(default=None, description="CNPJ do destinatário")
+    cpf: str | None = Field(default=None, description="CPF do destinatário")
+    x_nome: str = Field(..., max_length=150, description="Nome/razão social do destinatário")
+    end: NFSeEndereco | None = Field(default=None, description="Endereço do destinatário")
+    fone: str | None = Field(default=None, description="Telefone do destinatário")
+    email: str | None = Field(default=None, description="E-mail do destinatário")
+
+    @model_validator(mode="after")
+    def check_one_document(self) -> NFSeDestinatario:
+        if bool(self.cnpj) == bool(self.cpf):
+            raise ValueError("Destinatário deve informar exatamente um de CNPJ ou CPF.")
+        return self
+
+    @field_validator("cnpj")
+    @classmethod
+    def check_cnpj(cls, v: str | None) -> str | None:
+        if v is not None and not validate_cnpj(v):
+            raise ValueError(f"CNPJ do destinatário inválido: {v!r}")
+        return v
+
+    @field_validator("cpf")
+    @classmethod
+    def check_cpf(cls, v: str | None) -> str | None:
+        if v is not None and not validate_cpf(v):
+            raise ValueError(f"CPF do destinatário inválido: {v!r}")
+        return v
+
+
+class NFSeIBSCBS(BaseModel):
+    """Grupo IBSCBS declarado na DPS (``TCRTCInfoIBSCBS``, layout 1.02).
+
+    Os valores de IBS/CBS não são informados na DPS: o sistema nacional os
+    calcula. Os sub-grupos ``imovel``, ``bensMoveis`` e ``condominios`` não são
+    modelados.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    cst: str = Field(..., pattern=r"^[0-9]{3}$", description="CST do IBS/CBS")
+    c_class_trib: str = Field(..., pattern=r"^[0-9]{6}$", description="cClassTrib do IBS/CBS")
+    c_ind_op: str | None = Field(
+        default=None, pattern=r"^[0-9]{6}$", description="Código indicador da operação (cIndOp)"
+    )
+    ind_final: Literal["0", "1"] | None = Field(
+        default=None, description="Operação de uso ou consumo pessoal: 0=não, 1=sim"
+    )
+    tp_oper: Literal["1", "2", "3", "4", "5"] | None = Field(
+        default=None, description="Tipo de operação (tpOper)"
+    )
+    ref_nfse: list[str] = Field(
+        default_factory=list,
+        max_length=99,
+        description="Chaves de acesso das NFS-e referenciadas (gRefNFSe)",
+    )
+    tp_ente_gov: Literal["1", "2", "3", "4"] | None = Field(
+        default=None, description="Tipo de ente governamental (compras governamentais)"
+    )
+    c_cred_pres: str | None = Field(default=None, description="Código de crédito presumido")
+    cst_reg: str | None = Field(
+        default=None, pattern=r"^[0-9]{3}$", description="CST da tributação regular"
+    )
+    c_class_trib_reg: str | None = Field(
+        default=None, pattern=r"^[0-9]{6}$", description="cClassTrib da tributação regular"
+    )
+    p_dif_uf: str | None = Field(default=None, description="Percentual de diferimento IBS UF")
+    p_dif_mun: str | None = Field(default=None, description="Percentual de diferimento IBS Mun")
+    p_dif_cbs: str | None = Field(default=None, description="Percentual de diferimento CBS")
+
+    @model_validator(mode="after")
+    def check_rules(self) -> NFSeIBSCBS:
+        if self.tp_ente_gov is not None and self.tp_oper is None:
+            raise ValueError("E0903: tp_oper é obrigatório quando tp_ente_gov é informado.")
+        if self.tp_oper in ("2", "3") and not self.ref_nfse:
+            raise ValueError("E0905: ref_nfse é obrigatório quando tp_oper é 2 ou 3.")
+        if (self.cst_reg is None) != (self.c_class_trib_reg is None):
+            raise ValueError("Informe cst_reg e c_class_trib_reg em conjunto.")
+        difs = (self.p_dif_uf, self.p_dif_mun, self.p_dif_cbs)
+        if any(d is not None for d in difs) and any(d is None for d in difs):
+            raise ValueError("Informe p_dif_uf, p_dif_mun e p_dif_cbs em conjunto.")
+        return self
+
+
 class NFSeDocument(InvoiceDocument):
     """NFS-e Nacional DPS document model.
 
     Extends ``InvoiceDocument`` for the Declaração de Prestação de Serviços (DPS)
-    submitted to the ADN. The contributor creates and optionally signs this document;
-    ADN returns the corresponding signed NFS-e.
+    that the national system turns into a signed NFS-e. Transmission is not provided.
 
-    DPS field order follows ``TCInfDPS`` in ``tiposComplexos_v1.01.xsd``
+    DPS field order follows ``TCInfDPS`` of the selected layout
     `[Verified locally]`.
     """
+
+    versao: Literal["1.02", "1.01"] = Field(
+        default="1.02",
+        description="Versão do leiaute da DPS: 1.02 (NT 009, padrão) ou 1.01",
+    )
 
     tp_amb: TipoAmbiente = Field(
         ..., description="Identificação do Ambiente: 1=produção, 2=homologação"
@@ -459,7 +556,21 @@ class NFSeDocument(InvoiceDocument):
     toma: NFSeTomador | None = Field(default=None, description="Informações do tomador (opcional)")
     serv: NFSeServ = Field(..., description="Informações do serviço")
     valores: NFSeValores = Field(..., description="Valores do serviço e tributação")
-    ibscbs: BRGrupoIBSCBS | None = Field(
+    dest: NFSeDestinatario | None = Field(
         default=None,
-        description="IBS/CBS (NT 2025.002-RTC, opcional em DPS)",
+        description="Destinatário, quando diferente do tomador (somente layout 1.02)",
     )
+    ibscbs: NFSeIBSCBS | None = Field(
+        default=None,
+        description="Grupo IBSCBS declarado na DPS (somente layout 1.02)",
+    )
+
+    @model_validator(mode="after")
+    def check_layout_groups(self) -> NFSeDocument:
+        if self.versao == "1.01" and (self.dest is not None or self.ibscbs is not None):
+            raise ValueError("dest e ibscbs são emitidos somente no leiaute 1.02.")
+        if self.ibscbs is not None and self.d_compet.replace("-", "") < "20260101":
+            raise ValueError(
+                "E0850: IBSCBS só é permitido para competência a partir de 2026-01-01."
+            )
+        return self

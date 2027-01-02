@@ -1,22 +1,17 @@
-"""XSD validation for NFS-e Nacional (ADN) DPS and NFSe documents, schema v1.01.
+"""XSD validation for NFS-e Nacional (ADN) DPS and NFSe documents.
 
-Two schemas are bundled under ``mcp_nfe_br/schemas/nfse/``, both from the
-official v1.01 package (`nfse-esquemas_xsd-v1-01-20260209.zip`):
+Layouts 1.02 (NT 009, XSD package 2026-12-08) and 1.01 (2026-02-09) are bundled
+under ``mcp_nfe_br/schemas/nfse/``:
 
-- ``DPS_v1.01.xsd`` — for the Declaração de Prestação de Serviços submitted
-  by the contributor. ``<Signature>`` is optional (``minOccurs="0"``) in
-  TCDPS, so this schema validates both unsigned and signed DPS documents.
-- ``NFSe_v1.01.xsd`` — for the NFS-e returned by ADN after processing.
-  ``<Signature>`` is mandatory in TCNFSe (added by ADN).
+- ``DPS_v1.0x.xsd``: the Declaração de Prestação de Serviços submitted by the
+  contributor. ``<Signature>`` is optional, so unsigned and signed DPS validate.
+- ``NFSe_v1.0x.xsd``: the NFS-e returned after processing. ``<Signature>`` is
+  mandatory.
 
-``NFSeXSDValidator.validate`` selects the schema automatically based on the
-XML root element local name:
-- root = ``DPS`` → ``DPS_v1.01.xsd``
-- root = ``NFSe`` → ``NFSe_v1.01.xsd``
-- other → error
+The schema is selected from the root element name and its ``versao`` attribute.
+A missing or unknown ``versao`` is checked against layout 1.02.
 
 Namespace: ``http://www.sped.fazenda.gov.br/nfse``
-`[Verified locally — NFSe_v1.01.xsd, DPS_v1.01.xsd]`
 """
 
 from __future__ import annotations
@@ -28,10 +23,13 @@ from mcp_einvoicing_core import BaseDocumentValidator, DocumentValidationResult
 from mcp_einvoicing_core.xml_utils import safe_fromstring, safe_parser
 
 _SCHEMA_PACKAGE = "mcp_nfe_br.schemas.nfse"
-_SCHEMA_FILE_DPS = "DPS_v1.01.xsd"
-_SCHEMA_FILE_NFSE = "NFSe_v1.01.xsd"
-_SCHEMA_VERSION_DPS = "NFS-e Nacional DPS v1.01 (ADN, 2026-02-09)"
-_SCHEMA_VERSION_NFSE = "NFS-e Nacional NFSe v1.01 (ADN, 2026-02-09)"
+_DEFAULT_VERSION = "1.02"
+_PACKAGE_DATES = {"1.02": "2026-12-08", "1.01": "2026-02-09"}
+
+
+def _schema_label(root: str, versao: str) -> str:
+    return f"NFS-e Nacional {root} v{versao} (ADN, {_PACKAGE_DATES[versao]})"
+
 
 _NFSE_NAMESPACE = "http://www.sped.fazenda.gov.br/nfse"
 _ROOT_TAG_DPS = f"{{{_NFSE_NAMESPACE}}}DPS"
@@ -46,23 +44,26 @@ def _load_schema(schema_file: str) -> etree.XMLSchema:
 
 
 class NFSeXSDValidator(BaseDocumentValidator):
-    """Validates NFS-e Nacional DPS or NFSe XML against bundled v1.01 XSDs.
+    """Validates NFS-e Nacional DPS or NFSe XML against the bundled XSDs.
 
-    Selects the schema automatically from the root element tag:
-    - ``DPS`` → ``DPS_v1.01.xsd`` (validates unsigned and signed DPS)
-    - ``NFSe`` → ``NFSe_v1.01.xsd`` (validates ADN-signed NFS-e)
+    Selects the schema from the root element (``DPS`` or ``NFSe``) and its
+    ``versao`` attribute (``1.02`` or ``1.01``).
     """
 
     def __init__(self) -> None:
-        self._schema_dps = _load_schema(_SCHEMA_FILE_DPS)
-        self._schema_nfse = _load_schema(_SCHEMA_FILE_NFSE)
+        self._schemas: dict[tuple[str, str], etree.XMLSchema] = {}
+
+    def _schema(self, root: str, versao: str) -> etree.XMLSchema:
+        if (root, versao) not in self._schemas:
+            self._schemas[root, versao] = _load_schema(f"{root}_v{versao}.xsd")
+        return self._schemas[root, versao]
 
     def get_schema_version(self) -> str:
-        return _SCHEMA_VERSION_DPS
+        return _schema_label("DPS", _DEFAULT_VERSION)
 
     def get_schema_path(self) -> str | None:
         schema_dir = importlib.resources.files(_SCHEMA_PACKAGE)
-        return str(schema_dir / _SCHEMA_FILE_DPS)
+        return str(schema_dir / f"DPS_v{_DEFAULT_VERSION}.xsd")
 
     def validate(self, document_content: str | bytes) -> DocumentValidationResult:
         if isinstance(document_content, str):
@@ -74,22 +75,20 @@ class NFSeXSDValidator(BaseDocumentValidator):
             return DocumentValidationResult(
                 valid=False,
                 errors=[f"XML malformado: {exc}"],
-                metadata={"schema_version": _SCHEMA_VERSION_DPS},
+                metadata={"schema_version": self.get_schema_version()},
             )
         except ValueError as exc:
             return DocumentValidationResult(
                 valid=False,
                 errors=[str(exc)],
-                metadata={"schema_version": _SCHEMA_VERSION_DPS},
+                metadata={"schema_version": self.get_schema_version()},
             )
 
         root_tag = doc.tag
         if root_tag == _ROOT_TAG_DPS:
-            schema = self._schema_dps
-            schema_version = _SCHEMA_VERSION_DPS
+            root = "DPS"
         elif root_tag == _ROOT_TAG_NFSE:
-            schema = self._schema_nfse
-            schema_version = _SCHEMA_VERSION_NFSE
+            root = "NFSe"
         else:
             return DocumentValidationResult(
                 valid=False,
@@ -97,8 +96,14 @@ class NFSeXSDValidator(BaseDocumentValidator):
                     f"Elemento raiz inesperado: {root_tag!r}. "
                     f"Esperado '{_ROOT_TAG_DPS}' (DPS) ou '{_ROOT_TAG_NFSE}' (NFSe)."
                 ],
-                metadata={"schema_version": _SCHEMA_VERSION_DPS},
+                metadata={"schema_version": self.get_schema_version()},
             )
+
+        versao = doc.get("versao", "")
+        if versao not in _PACKAGE_DATES:
+            versao = _DEFAULT_VERSION
+        schema = self._schema(root, versao)
+        schema_version = _schema_label(root, versao)
 
         if schema.validate(doc):
             return DocumentValidationResult(

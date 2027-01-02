@@ -8,10 +8,8 @@ The signed element is ``infDPS`` with its ``Id`` attribute (type ``TSIdDPS``,
 ``tiposSimples_v1.01.xsd`` `[Verified locally]`.
 
 Signature algorithm: RSA-SHA1 / SHA-1 (``XMLDSigSignerConfig`` defaults),
-matching NF-e/NFC-e per MOC 7.0. `[Unverified for NFS-e — NFS-e manuals
-in local bundle not yet read; RSA-SHA256 may be required for NFS-e Nacional.
-Re-read manual-contribuintes-apis-adn-sistema-nacional-nfse.pdf before
-submitting signed DPS in production.]`
+matching NF-e/NFC-e per MOC 7.0. `[Unverified for NFS-e: the official manuals
+have not confirmed the algorithm; RSA-SHA256 may be required.]`
 
 Only ICP-Brasil A1 (PKCS#12 file-based) certificates are supported.
 A3 (hardware token / HSM) is `[NEED: not modeled]`.

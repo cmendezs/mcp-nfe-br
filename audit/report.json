@@ -1,7 +1,7 @@
 {
-  "generated_at": "2027-01-02T08:23:14.194986+00:00",
+  "generated_at": "2027-01-02T09:49:52.782921+00:00",
   "pkg_name": "mcp-nfe-br",
-  "pkg_version": "0.14.0",
+  "pkg_version": "0.15.0",
   "core_version": "1.46.1",
   "core_version_compatible": true,
   "exit_code": 1,
@@ -1391,14 +1391,14 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "br__generate_nfse",
-          "message": "Tool 'br__generate_nfse' is registered. (Generate an unsigned DPS for NFS-e Nacional (ADN, schema v1.01))"
+          "message": "Tool 'br__generate_nfse' is registered. (Generate an unsigned DPS for NFS-e Nacional (ADN, layout 1.02 or 1.01))"
         },
         {
           "check_id": "CHECK_2",
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "br__validate_nfse_xml",
-          "message": "Tool 'br__validate_nfse_xml' is registered. (Validate DPS or NFSe XML against the bundled ADN v1.01 XSD)"
+          "message": "Tool 'br__validate_nfse_xml' is registered. (Validate DPS or NFSe XML against the bundled ADN XSD (1.02 or 1.01))"
         },
         {
           "check_id": "CHECK_2",
@@ -1406,27 +1406,6 @@
           "severity": "OK",
           "symbol": "br__sign_nfse",
           "message": "Tool 'br__sign_nfse' is registered. (Apply ICP-Brasil XML-DSig signature to an NFS-e Nacional DPS (infDPS))"
-        },
-        {
-          "check_id": "CHECK_2",
-          "tag": "[OK]",
-          "severity": "OK",
-          "symbol": "br__submit_nfse",
-          "message": "Tool 'br__submit_nfse' is registered. (Submit a signed DPS to the ADN for NFS-e Nacional issuance)"
-        },
-        {
-          "check_id": "CHECK_2",
-          "tag": "[OK]",
-          "severity": "OK",
-          "symbol": "br__consult_nfse_status",
-          "message": "Tool 'br__consult_nfse_status' is registered. (Query an NFS-e's status by access key (chNFSe) via the ADN)"
-        },
-        {
-          "check_id": "CHECK_2",
-          "tag": "[OK]",
-          "severity": "OK",
-          "symbol": "br__cancel_nfse",
-          "message": "Tool 'br__cancel_nfse' is registered. (Request NFS-e cancellation via the ADN)"
         },
         {
           "check_id": "CHECK_2",
@@ -1691,21 +1670,21 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp_nfe_br.validators.nfe_xsd._SCHEMA_PACKAGE",
-          "message": "mcp_nfe_br.validators.nfe_xsd._SCHEMA_PACKAGE resolves to /Users/christophe/Documents/Claude/Projects/mcp-einvoicing/.claude/worktrees/saudi-arabia-country-plan-8ea503/mcp-nfe-br/src/mcp_nfe_br/schemas/nfe, inside the installed package."
+          "message": "mcp_nfe_br.validators.nfe_xsd._SCHEMA_PACKAGE resolves to src/mcp_nfe_br/schemas/nfe, inside the installed package."
         },
         {
           "check_id": "CHECK_7",
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp_nfe_br.validators.nfse_xsd._SCHEMA_PACKAGE",
-          "message": "mcp_nfe_br.validators.nfse_xsd._SCHEMA_PACKAGE resolves to /Users/christophe/Documents/Claude/Projects/mcp-einvoicing/.claude/worktrees/saudi-arabia-country-plan-8ea503/mcp-nfe-br/src/mcp_nfe_br/schemas/nfse, inside the installed package."
+          "message": "mcp_nfe_br.validators.nfse_xsd._SCHEMA_PACKAGE resolves to src/mcp_nfe_br/schemas/nfse, inside the installed package."
         },
         {
           "check_id": "CHECK_7",
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp_nfe_br.validators.cte_xsd._SCHEMA_PACKAGE",
-          "message": "mcp_nfe_br.validators.cte_xsd._SCHEMA_PACKAGE resolves to /Users/christophe/Documents/Claude/Projects/mcp-einvoicing/.claude/worktrees/saudi-arabia-country-plan-8ea503/mcp-nfe-br/src/mcp_nfe_br/schemas/cte, inside the installed package."
+          "message": "mcp_nfe_br.validators.cte_xsd._SCHEMA_PACKAGE resolves to src/mcp_nfe_br/schemas/cte, inside the installed package."
         }
       ]
     },

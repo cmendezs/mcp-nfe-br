@@ -20,11 +20,8 @@ from mcp_nfe_br.tools.generation import (
     br__validate_nfe_xml,
 )
 from mcp_nfe_br.tools.nfse import (
-    br__cancel_nfse,
-    br__consult_nfse_status,
     br__generate_nfse,
     br__sign_nfse,
-    br__submit_nfse,
     br__validate_nfse_xml,
 )
 from mcp_nfe_br.tools.sefaz import (
@@ -49,9 +46,6 @@ def _register_br_tools(mcp: Any) -> None:
     mcp.tool()(br__generate_nfse)
     mcp.tool()(br__sign_nfse)
     mcp.tool()(br__validate_nfse_xml)
-    mcp.tool()(br__submit_nfse)
-    mcp.tool()(br__consult_nfse_status)
-    mcp.tool()(br__cancel_nfse)
     mcp.tool()(br__generate_cte)
     mcp.tool()(br__validate_cte_xml)
     mcp.tool()(br__consult_cte_sefaz_status)
@@ -65,8 +59,9 @@ mcp = EInvoicingMCPServer(
     "mcp-nfe-br",
     instructions=(
         "Tools for Brazilian electronic invoicing: NF-e (modelo 55) and "
-        "NFC-e (modelo 65), schema 4.00, SEFAZ; and NFS-e Nacional (ADN), "
-        "schema v1.01, gov.br."
+        "NFC-e (modelo 65), schema 4.00, SEFAZ; and NFS-e Nacional, layouts "
+        "1.02 and 1.01 (DPS generation, validation and signing only, no "
+        "transmission)."
     ),
 )
 mcp.register_plugin(_register_br_tools, "br")

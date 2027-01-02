@@ -1,17 +1,16 @@
-"""NFS-e Nacional (ADN) DPS XML generator, schema v1.01.
+"""NFS-e Nacional (ADN) DPS XML generator, layouts 1.02 and 1.01.
 
 Assembles an **unsigned** ``<DPS><infDPS>…</infDPS></DPS>`` document from an
-``NFSeDocument``. Field order within each group follows ``tiposComplexos_v1.01.xsd``
-(TCInfDPS, TCInfoPrestador, TCServ, TCInfoValores, TCTribMunicipal, TCTribTotal)
-`[Verified locally]`.
+``NFSeDocument``. Field order within each group follows ``tiposComplexos`` of the
+selected layout `[Verified locally]`.
 
 The ``infDPS`` element carries an ``Id`` attribute (type ``TSIdDPS``, 45 chars,
-pattern ``DPS[0-9]{42}``). Formation rule `[Verified locally — tiposSimples_v1.01.xsd]`:
+see ``TSIdDPS``). Formation rule `[Verified locally, Anexo I v1.02, rule E0004]`:
   "DPS" + cLocEmi(7) + tpInscFederal(1) + inscFederal(14) + serie(5) + nDPS(15)
-  where tpInscFederal = "1" for CNPJ, "2" for CPF, and CPF is zero-padded to 14
-  by prepending "000".
+  where tpInscFederal = "1" for CPF, "2" for CNPJ (Anexo I, rule E0004), and CPF
+  is zero-padded to 14 by prepending "000".
 
-The ``DPS`` root element carries ``versao="1.01"`` and
+The ``DPS`` root element carries the layout in ``versao`` and
 ``xmlns="http://www.sped.fazenda.gov.br/nfse"``. Child elements inherit the
 namespace and are serialized without an explicit prefix.
 
@@ -19,14 +18,12 @@ Signing (inserting ``<Signature>`` over ``infDPS``) is handled separately
 by ``mcp_nfe_br.standards.nfse_signer``; the returned XML contains no
 Signature element.
 
-Not yet emitted (``[NEED: not modeled for v0.5.0]``):
-- ``subst`` (NFS-e substitution)
-- ``interm`` (intermediário)
+Not emitted:
+- ``subst`` (NFS-e substitution), ``interm`` (intermediary)
 - ``comExt``, ``obra``, ``atvEvento``, ``infoCompl`` (service sub-groups)
-- ``vDescCondIncond``, ``vDedRed`` (discounts/deductions in valores)
-- ``tribFed`` (PIS, COFINS, IR, CSLL, INSS, INSS-PR)
-- ``exigSusp``, ``BM`` (suspended exigibility, municipal benefit)
-- ``IBSCBS`` IBS/CBS group in DPS (field modeled but emission deferred)
+- ``vDescCondIncond``, ``vAjusteBC`` (discounts and base adjustments)
+- ``tribFed`` (PIS, COFINS, IR, CSLL, INSS), ``exigSusp``, ``BM``
+- ``imovel``, ``bensMoveis``, ``condominios`` (IBS/CBS sub-groups)
 """
 
 from __future__ import annotations
@@ -38,8 +35,10 @@ from mcp_einvoicing_core.xml_utils import format_amount, xml_element, xml_option
 
 from mcp_nfe_br.models.nfse import (
     NFSeCServ,
+    NFSeDestinatario,
     NFSeDocument,
     NFSeEndereco,
+    NFSeIBSCBS,
     NFSeLocPrest,
     NFSePrestador,
     NFSeTomador,
@@ -49,7 +48,6 @@ from mcp_nfe_br.models.nfse import (
 )
 
 _NAMESPACE = "http://www.sped.fazenda.gov.br/nfse"
-_VERSAO = "1.01"
 
 
 def _d2(value: str | Decimal) -> str:
@@ -76,14 +74,14 @@ def _build_dps_id(doc: NFSeDocument) -> str:
 
     Format: "DPS" + cLocEmi(7) + tpInscFederal(1) + inscFederal(14)
             + serie(5, zero-padded left) + nDPS(15, zero-padded left)
-    `[Verified locally — tiposSimples_v1.01.xsd TSIdDPS]`
+    `[Verified locally, TSIdDPS and Anexo I rule E0004]`
     """
     if doc.prest.cnpj:
-        tp_inscr = "1"
-        raw = doc.prest.cnpj.replace(".", "").replace("/", "").replace("-", "")
-        inscr = raw.zfill(14)
-    else:
         tp_inscr = "2"
+        raw = doc.prest.cnpj.replace(".", "").replace("/", "").replace("-", "")
+        inscr = raw.upper().zfill(14)
+    else:
+        tp_inscr = "1"
         raw_cpf = (doc.prest.cpf or "").replace(".", "").replace("-", "")
         inscr = ("000" + raw_cpf.zfill(11))[:14]
 
@@ -188,14 +186,52 @@ def _build_loc_prest(loc: NFSeLocPrest) -> str:
     return _wrap("locPrest", inner)
 
 
-def _build_c_serv(cs: NFSeCServ) -> str:
-    parts: list[str] = [_el("cTribNac", cs.c_trib_nac)]
-    if cs.c_trib_mun:
-        parts.append(_el("cTribMun", cs.c_trib_mun))
-    parts.append(_el("xDescServ", cs.x_desc_serv))
-    if cs.c_nbs:
-        parts.append(_el("cNBS", cs.c_nbs))
+def _build_c_serv(cs: NFSeCServ, versao: str) -> str:
+    """Build `<cServ>`. Layout 1.02 moves `xDescServ` after `cNBS`."""
+    desc = _el("xDescServ", cs.x_desc_serv)
+    nbs = _opt("cNBS", cs.c_nbs)
+    parts: list[str] = [_el("cTribNac", cs.c_trib_nac), _opt("cTribMun", cs.c_trib_mun)]
+    parts += [desc, nbs] if versao == "1.01" else [nbs, desc]
     return _wrap("cServ", "".join(parts))
+
+
+def _build_dest(dest: NFSeDestinatario) -> str:
+    if dest.cnpj:
+        ident = _el("CNPJ", dest.cnpj.replace(".", "").replace("/", "").replace("-", ""))
+    else:
+        ident = _el("CPF", (dest.cpf or "").replace(".", "").replace("-", "").zfill(11))
+    parts = [ident, _el("xNome", dest.x_nome)]
+    if dest.end:
+        parts.append(_build_endereco(dest.end))
+    parts += [_opt("fone", dest.fone), _opt("email", dest.email)]
+    return _wrap("dest", "".join(parts))
+
+
+def _build_ibscbs(g: NFSeIBSCBS) -> str:
+    """Build `<IBSCBS>` per `TCRTCInfoIBSCBS` order."""
+    sit = _opt("cCredPres", g.c_cred_pres)
+    if g.cst_reg is not None and g.c_class_trib_reg is not None:
+        sit += _wrap(
+            "gTribRegular",
+            _el("CSTReg", g.cst_reg) + _el("cClassTribReg", g.c_class_trib_reg),
+        )
+    if g.p_dif_uf is not None and g.p_dif_mun is not None and g.p_dif_cbs is not None:
+        sit += _wrap(
+            "gDif",
+            _el("pDifUF", _d2(g.p_dif_uf))
+            + _el("pDifMun", _d2(g.p_dif_mun))
+            + _el("pDifCBS", _d2(g.p_dif_cbs)),
+        )
+    trib = _el("CST", g.cst) + _el("cClassTrib", g.c_class_trib)
+    if sit:
+        trib += _wrap("gIBSCBS", sit)
+
+    parts = [_opt("indFinal", g.ind_final), _opt("cIndOp", g.c_ind_op), _opt("tpOper", g.tp_oper)]
+    if g.ref_nfse:
+        parts.append(_wrap("gRefNFSe", "".join(_el("refNFSe", k) for k in g.ref_nfse)))
+    parts.append(_opt("tpEnteGov", g.tp_ente_gov))
+    parts.append(_wrap("valores", _wrap("trib", trib)))
+    return _wrap("IBSCBS", "".join(parts))
 
 
 def _build_trib_mun(t: NFSeTribMunicipal) -> str:
@@ -239,14 +275,14 @@ def _build_valores(v: NFSeValores) -> str:
 
 
 class NFSeGenerator(BaseDocumentGenerator[InvoiceDocument]):
-    """Generates unsigned DPS XML for NFS-e Nacional (ADN), schema v1.01.
+    """Generates unsigned DPS XML for NFS-e Nacional (ADN), layouts 1.02 and 1.01.
 
     Returns the XML string. The caller must sign with ``br__sign_nfse``
-    (``nfse_signer.build_nfse_signer``) before submitting to ADN.
+    (``nfse_signer.build_nfse_signer``) before sending the DPS by other means.
     """
 
     def get_format_name(self) -> str:
-        return "NFS-e DPS 1.01"
+        return "NFS-e DPS 1.02"
 
     def get_country_code(self) -> str:
         return "BR"
@@ -276,6 +312,8 @@ class NFSeGenerator(BaseDocumentGenerator[InvoiceDocument]):
             _el("nDPS", doc.n_dps),
             _el("dCompet", _normalize_d_compet(doc.d_compet)),
             _el("tpEmit", doc.tp_emit.value),
+            # finNFSe: only "0" (regular) exists in the 1.02 schema.
+            _el("finNFSe", "0") if doc.versao == "1.02" else "",
             _el("cLocEmi", doc.c_loc_emi),
             _build_prestador(doc.prest),
         ]
@@ -283,9 +321,16 @@ class NFSeGenerator(BaseDocumentGenerator[InvoiceDocument]):
         if doc.toma is not None:
             inf_parts.append(_build_pessoa("toma", doc.toma))
 
-        serv_inner = _build_loc_prest(doc.serv.loc_prest) + _build_c_serv(doc.serv.c_serv)
-        inf_parts.append(_wrap("serv", serv_inner))
+        if doc.versao == "1.02":
+            inf_parts.append(_el("indDest", "1" if doc.dest is not None else "0"))
+            if doc.dest is not None:
+                inf_parts.append(_build_dest(doc.dest))
+
+        c_serv = _build_c_serv(doc.serv.c_serv, doc.versao)
+        inf_parts.append(_wrap("serv", _build_loc_prest(doc.serv.loc_prest) + c_serv))
         inf_parts.append(_build_valores(doc.valores))
+        if doc.ibscbs is not None:
+            inf_parts.append(_build_ibscbs(doc.ibscbs))
 
         inf_dps = xml_element(
             "infDPS",
@@ -297,5 +342,5 @@ class NFSeGenerator(BaseDocumentGenerator[InvoiceDocument]):
         root_content = inf_dps
         return (
             f'<?xml version="1.0" encoding="UTF-8"?>'
-            f'<DPS versao="{_VERSAO}" xmlns="{_NAMESPACE}">{root_content}</DPS>'
+            f'<DPS versao="{doc.versao}" xmlns="{_NAMESPACE}">{root_content}</DPS>'
         )

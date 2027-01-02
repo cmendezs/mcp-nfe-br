@@ -12,7 +12,6 @@ import pytest
 from mcp_einvoicing_core.confirmation import ConfirmationGate, ConfirmationStore
 
 from mcp_nfe_br.tools.cte import br__cancel_cte, br__correct_cte, br__submit_cte
-from mcp_nfe_br.tools.nfse import br__cancel_nfse, br__submit_nfse
 from mcp_nfe_br.tools.sefaz import br__distribute_dfe, br__submit_nfe
 
 _XML = '<NFe xmlns="http://www.portalfiscal.inf.br/nfe"><infNFe Id="NFe1"/></NFe>'
@@ -109,23 +108,9 @@ _CASES: dict[Callable[..., Any], tuple[dict[str, Any], list[dict[str, Any]]]] = 
         {**_EVENT, "correcoes": [_CORRECTION]},
         [*_EVENT_CHANGES, {"correcoes": [{**_CORRECTION, "valor_alterado": "B"}]}],
     ),
-    br__submit_nfse: (
-        {"xml_content": _XML, "xml_base64": None, "tp_amb": "2", **_OAUTH, **_ENDPOINT},
-        [*_XML_CHANGES, *_OAUTH_CHANGES, *_ENVIRONMENT_CHANGES],
-    ),
-    br__cancel_nfse: (
-        {"ch_nfse": "NFS" + "1" * 50, "motivo": "Erro", "tp_amb": "2", **_OAUTH, **_ENDPOINT},
-        [
-            {"ch_nfse": "NFS" + "2" * 50},
-            {"motivo": "Outro"},
-            *_OAUTH_CHANGES,
-            *_ENVIRONMENT_CHANGES,
-        ],
-    ),
 }
 
 _BACKEND_METHODS = ("autorizar_nfe", "distribuir_dfe", "autorizar_cte", "enviar_evento")
-_ADN_METHODS = ("submit_dps", "cancel_nfse")
 
 
 @pytest.fixture
@@ -134,22 +119,21 @@ def backend(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     monkeypatch.setattr("mcp_einvoicing_core.confirmation._HITL_DISABLED", False)
     monkeypatch.setattr(ConfirmationGate, "_default", ConfirmationGate(ConfirmationStore()))
     client = MagicMock()
-    for method in (*_BACKEND_METHODS, *_ADN_METHODS):
+    for method in _BACKEND_METHODS:
         setattr(client, method, AsyncMock(return_value={"ok": True}))
-    for target in ("sefaz.SefazClient", "cte.SefazCTeClient", "nfse.ADNClient"):
+    for target in ("sefaz.SefazClient", "cte.SefazCTeClient"):
         monkeypatch.setattr(f"mcp_nfe_br.tools.{target}", MagicMock(return_value=client))
     for target in (
         "cte.build_cte_event_signer",
         "cte.build_cancelamento_event_xml",
         "cte.build_correcao_event_xml",
-        "nfse.build_govbr_oauth",
     ):
         monkeypatch.setattr(f"mcp_nfe_br.tools.{target}", MagicMock())
     return client
 
 
 def _awaited(backend: MagicMock) -> int:
-    return sum(getattr(backend, m).await_count for m in (*_BACKEND_METHODS, *_ADN_METHODS))
+    return sum(getattr(backend, m).await_count for m in _BACKEND_METHODS)
 
 
 @pytest.mark.parametrize("tool", list(_CASES), ids=lambda t: t.__name__)
@@ -175,8 +159,7 @@ async def test_token_rejected_when_any_argument_changes(tool, backend: MagicMock
     ("issuer", "other"),
     [
         (br__submit_nfe, br__submit_cte),
-        (br__submit_cte, br__submit_nfse),
-        (br__cancel_nfse, br__cancel_cte),
+        (br__submit_cte, br__cancel_cte),
     ],
     ids=lambda t: t.__name__,
 )

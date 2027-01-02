@@ -5,6 +5,20 @@ Nacional — ADN), schema v1.01. PDFs and XLSX annexes are gitignored (large bin
 not published) — this manifest is the checked-in index. Source: user-supplied bundle
 from `/Users/christophe/Downloads/BR/NFS-e/`, retrieved 2026-06.
 
+## Layout 1.02 (NT 009 v1.02), supplied 2027-01
+
+XSD files of `Esquemas XSD-v1.02-20261208.zip` are in `xsd_v1.02/`. The restricted
+production package of the same date is identical `[Verified locally, 2027-01-02]`.
+`DPS_v1.02`, `NFSe_v1.02`, `tiposComplexos_v1.02` and `tiposSimples_v1.02` are
+bundled in `src/mcp_nfe_br/schemas/nfse/` with LF line endings.
+
+Local only (not committed): NT 009 v1.02 (2026-10-23), Anexos I and II v1.02
+(production and restricted production copies are identical), Anexos VI and VII,
+ADN manual for municipalities v3.0 and public issuer manual for municipalities
+v1.3 (both 2026-12-14). The contributor manuals and Anexos A to C and III to V
+were supplied as saved web pages without the document and still need to be
+retrieved. The Swagger of the 1.02 APIs is not retrieved.
+
 ## XSD schema package
 
 | Version | File (zip) | Status |

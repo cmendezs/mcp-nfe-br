@@ -364,12 +364,9 @@ _REQUIRED_TOOL_CATEGORIES: dict[str, str] = {
     "br__consult_sefaz_status": "Check SEFAZ webservice availability (NFeStatusServico4)",
     "br__distribute_dfe": "Query/distribute DF-e via SEFAZ NFeDistribuicaoDFe",
     # NFS-e Nacional (ADN) tools — Sprint 4 (v0.5.0)
-    "br__generate_nfse": "Generate an unsigned DPS for NFS-e Nacional (ADN, schema v1.01)",
-    "br__validate_nfse_xml": "Validate DPS or NFSe XML against the bundled ADN v1.01 XSD",
+    "br__generate_nfse": "Generate an unsigned DPS for NFS-e Nacional (ADN, layout 1.02 or 1.01)",
+    "br__validate_nfse_xml": "Validate DPS or NFSe XML against the bundled ADN XSD (1.02 or 1.01)",
     "br__sign_nfse": "Apply ICP-Brasil XML-DSig signature to an NFS-e Nacional DPS (infDPS)",
-    "br__submit_nfse": "Submit a signed DPS to the ADN for NFS-e Nacional issuance",
-    "br__consult_nfse_status": "Query an NFS-e's status by access key (chNFSe) via the ADN",
-    "br__cancel_nfse": "Request NFS-e cancellation via the ADN",
     # CT-e (modelo 57) tools — Phase 3, v1 (BR-CTE-9/12/14/15)
     "br__generate_cte": "Generate an unsigned CT-e 4.00 XML document (modal rodoviário, ICMS CST 00)",
     "br__validate_cte_xml": "Validate CT-e 4.00 XML against the bundled PL_CTe_400 XSD",
@@ -1526,7 +1523,9 @@ def main(argv: list[str] | None = None) -> int:
 
     output_path = Path(args.output) if args.output else Path("audit/report.json")
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+    # The report is committed: keep paths relative to the package root.
+    text = json.dumps(report.to_dict(), indent=2).replace(f"{_PYPROJECT.parent}/", "")
+    output_path.write_text(text, encoding="utf-8")
 
     if not args.quiet:
         print(render_summary_table(report))

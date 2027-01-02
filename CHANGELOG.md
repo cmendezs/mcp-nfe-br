@@ -11,6 +11,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.15.0] - 2027-01-02
+
+### Added
+- NFS-e Nacional: DPS layout 1.02 (NT 009 v1.02, XSD package 2026-12-08), now the default of `br__generate_nfse`. Set `versao` to `"1.01"` for the previous layout.
+- NFS-e Nacional: `finNFSe`, `indDest`, the `dest` group and the declared `IBSCBS` group, with the stateless rules E0850, E0903, E0905, E0908 and E0910.
+- NFS-e Nacional: `br__validate_nfse_xml` selects the 1.02 or 1.01 XSD from the `versao` attribute.
+
+### Removed
+- **Breaking:** the tools `br__submit_nfse`, `br__consult_nfse_status` and `br__cancel_nfse`, with the modules `standards/adn_client.py` and `standards/govbr_auth.py`. Their addresses, paths, authentication and message bodies were inferred and do not match the official manuals, so credentials and documents could be sent to an unverified host.
+
+### Changed
+- **Breaking:** `NFSeDocument.ibscbs` takes the new `NFSeIBSCBS` shape. The previous value was accepted and left out of the XML.
+
+### Fixed
+- NFS-e Nacional: the DPS `Id` used the wrong registration type code. CPF is `1` and CNPJ is `2`.
+
+### Not included
+- NFS-e transmission, consultation and cancellation.
+- Substitution, intermediary, foreign trade, construction, event, adjustment, real estate, movable goods and condominium groups.
+
+---
+
 ## [0.14.0] - 2027-01-02
 
 ### Added

@@ -14,7 +14,7 @@
 
 `mcp-nfe-br` é um servidor [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que fornece ferramentas para a emissão e validação de documentos fiscais eletrônicos brasileiros: **NF-e (modelo 55)**, **NFC-e (modelo 65)**, **NFS-e Nacional** (ADN) e **CT-e (modelo 57)**. Este servidor faz parte da família `mcp-einvoicing-*` / `mcp-*-*`, construída sobre [`mcp-einvoicing-core`](https://github.com/cmendezs/mcp-einvoicing-core), que fornece o modelo de dados base, utilitários HTTP/OAuth2, e a infraestrutura comum de servidores MCP.
 
-**Status atual (v0.14.0):** geração, assinatura ICP-Brasil, validação XSD e submissão gated à SEFAZ/ADN estão implementadas para NF-e/NFC-e (modelo 55/65, schema 4.00) e NFS-e Nacional (ADN, schema v1.01). NF-e/NFC-e agora também cobre o delta do schema `010e_v.1.02` (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, e o grupo de mensagens de alerta na resposta da SEFAZ) e `emit/IE` opcional para contribuintes exclusivos de IBS/CBS (NT 2026.007). O schema de NF-e embutido é o `PL_010i_v1.03` (NT 2025.002 v1.62). A cobertura de **CT-e (modelo 57)** — geração, assinatura, validação e submissão de eventos SEFAZ (cancelamento, Carta de Correção) — começou na v0.6.0. O escopo v1 é intencionalmente restrito: **apenas modal rodoviário**, **apenas ICMS CST 00**, e **nenhuma tabela de endpoints de webservice CT-e embutida/verificada** (toda chamada SEFAZ CT-e exige `endpoint_override` explícito). Veja a seção "Ferramentas CT-e (modelo 57)" abaixo para a referência completa em nível de campo. Desde a v0.11.0, NF-e/NFC-e também suporta `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` e `gPgtoVinc` (NT 2026.005, 2026.006 e 2026.008).
+**Status atual (v0.15.0):** geração, assinatura ICP-Brasil, validação XSD e submissão gated à SEFAZ estão implementadas para NF-e/NFC-e (modelo 55/65, schema 4.00), além da geração, assinatura e validação de NFS-e Nacional (leiautes 1.02 e 1.01). A transmissão de NFS-e não é oferecida. NF-e/NFC-e agora também cobre o delta do schema `010e_v.1.02` (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, e o grupo de mensagens de alerta na resposta da SEFAZ) e `emit/IE` opcional para contribuintes exclusivos de IBS/CBS (NT 2026.007). O schema de NF-e embutido é o `PL_010i_v1.03` (NT 2025.002 v1.62). A cobertura de **CT-e (modelo 57)** — geração, assinatura, validação e submissão de eventos SEFAZ (cancelamento, Carta de Correção) — começou na v0.6.0. O escopo v1 é intencionalmente restrito: **apenas modal rodoviário**, **apenas ICMS CST 00**, e **nenhuma tabela de endpoints de webservice CT-e embutida/verificada** (toda chamada SEFAZ CT-e exige `endpoint_override` explícito). Veja a seção "Ferramentas CT-e (modelo 57)" abaixo para a referência completa em nível de campo. Desde a v0.11.0, NF-e/NFC-e também suporta `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` e `gPgtoVinc` (NT 2026.005, 2026.006 e 2026.008).
 
 ## Instalação
 
@@ -52,7 +52,7 @@ alternâncias opcionais de segurança/log:
 
 | Variável | Descrição | Padrão |
 |---|---|---|
-| `BR_READ_ONLY` | Defina como `1` para desativar as ferramentas de escrita SEFAZ (`br__submit_nfe`, `br__distribute_dfe`, `br__submit_nfse`, `br__cancel_nfse`). Modo seguro para exploração. O ambiente SEFAZ (produção/homologação) é selecionado por chamada via o argumento `tp_amb`. | — |
+| `BR_READ_ONLY` | Defina como `1` para desativar as ferramentas de escrita SEFAZ (`br__submit_nfe`, `br__distribute_dfe`). Modo seguro para exploração. O ambiente SEFAZ (produção/homologação) é selecionado por chamada via o argumento `tp_amb`. | — |
 | `BR_CTE_READ_ONLY` | Defina como `1` para desativar as ferramentas de escrita CT-e (`br__submit_cte`, `br__cancel_cte`, `br__correct_cte`). Mantida distinta de `BR_READ_ONLY` para que NF-e e CT-e possam ser controladas independentemente. | — |
 | `LOG_LEVEL` | Nível de log: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
 
@@ -216,6 +216,30 @@ Monta uma chave de acesso (`chNFe`, 44 caracteres) com dígito verificador módu
 | `c_nf` | `string` | não | Código numérico aleatório (cNF, 8 dígitos); gerado automaticamente se omitido |
 
 Retorna `{"chave_acesso": ..., "cnf": ...}`.
+
+## Ferramentas NFS-e Nacional
+
+O leiaute **1.02** (NT 009 v1.02, pacote XSD de 2026-12-08) é o padrão. O leiaute **1.01** continua disponível: o manual do ADN v3.0 (2026-12-14) informa que os dois ambientes de produção operam em paralelo e não dá data de encerramento. Os pacotes XSD 1.02 de produção e de produção restrita são idênticos.
+
+| Ferramenta | Finalidade |
+|---|---|
+| `br__generate_nfse` | Gera uma DPS não assinada. Use `versao` igual a `"1.01"` para o leiaute anterior. |
+| `br__validate_nfse_xml` | Valida uma DPS ou NFS-e contra o XSD do leiaute indicado no atributo `versao`. |
+| `br__sign_nfse` | Assina a DPS com certificado ICP-Brasil A1. O algoritmo (RSA-SHA1) não foi verificado. |
+
+No leiaute 1.02 o gerador emite `finNFSe=0`, `indDest` (derivado do grupo opcional `dest`) e o grupo `IBSCBS` declarado:
+
+```json
+{
+  "ibscbs": {"cst": "000", "c_class_trib": "000001", "c_ind_op": "030101"}
+}
+```
+
+`ibscbs` também aceita `ind_final`, `tp_oper`, `ref_nfse`, `tp_ente_gov`, `c_cred_pres`, `cst_reg` com `c_class_trib_reg`, e `p_dif_uf`, `p_dif_mun`, `p_dif_cbs`. Os códigos não são conferidos com as tabelas oficiais nem com a calculadora de tributos.
+
+Não modelados: substituição, intermediário, pessoas no exterior, comércio exterior, obra, eventos, descontos, ajustes de base de cálculo, tributos federais, bens imóveis, bens móveis, condomínios (portanto o subitem 99.05 não pode ser declarado por completo) e notas de ajuste.
+
+> **Sem transmissão.** Este pacote não envia, consulta nem cancela NFS-e. Os manuais oficiais descrevem uma API JSON publicada em páginas Swagger (`https://sefin.nfse.gov.br/v2/docs/index` para o leiaute 1.02), com a qual este pacote não foi alinhado. Envie a DPS assinada por outro meio.
 
 ## Ferramentas CT-e (modelo 57)
 

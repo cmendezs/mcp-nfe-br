@@ -22,7 +22,7 @@ def test_generate_produces_dps_with_infdps() -> None:
 
 def test_get_format_name_and_country_code() -> None:
     generator = NFSeGenerator()
-    assert generator.get_format_name() == "NFS-e DPS 1.01"
+    assert generator.get_format_name() == "NFS-e DPS 1.02"
     assert generator.get_country_code() == "BR"
     assert generator.get_namespace() == "http://www.sped.fazenda.gov.br/nfse"
 

@@ -2,7 +2,7 @@
 
 This file is generated from the MCP server's tool registry by `scripts/gen_tool_reference.py`. Do not edit it by hand; run the script instead.
 
-**Tools:** 22
+**Tools:** 19
 
 ## `br__build_access_key`
 
@@ -52,26 +52,6 @@ Retorna `cStat`/`xMotivo` ou `error`.
 | `cert_password` | string | null | no | `None` | Senha do certificado A1, se houver |
 | `confirmation_token` | string | null | no | `None` | Token de confirmação obtido de uma chamada anterior pendente. |
 
-## `br__cancel_nfse`
-
-Solicitar cancelamento de uma NFS-e no ADN.
-
-Cancelamento é uma operação irreversível e exige confirmação em duas
-etapas (``ConfirmationGate``). Defina ``BR_READ_ONLY=1`` para desabilitar.
-
-`[Unverified — endpoint e formato de requisição são inferidos.]`
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `ch_nfse` | string | yes |  | Chave de acesso da NFS-e a cancelar (53 caracteres) |
-| `motivo` | string | yes |  | Motivo do cancelamento (texto livre) |
-| `client_id` | string | yes |  | Client ID OAuth2 gov.br |
-| `client_secret` | string | yes |  | Client Secret OAuth2 gov.br |
-| `tp_amb` | string | no | `'2'` | Identificação do Ambiente (tpAmb): '1' = produção, '2' = homologação |
-| `scope` | string | null | no | `None` | OAuth2 scope override |
-| `endpoint_override` | string | null | no | `None` | URL base do ADN override |
-| `confirmation_token` | string | null | no | `None` | Token de confirmação obtido de uma chamada anterior pendente. |
-
 ## `br__consult_cte`
 
 Consulta a situação de um CT-e por chave de acesso (`CTeConsultaV4`).
@@ -111,23 +91,6 @@ Retorna `cStat`/`xMotivo` (`cStat=107` indica serviço em operação
 | `endpoint_override` | string | yes |  | URL completa do webservice CTeStatusServicoV4 — obrigatório, ver docstring do módulo. |
 | `tp_amb` | string | no | `'2'` | Identificação do Ambiente (tpAmb): '1' = produção, '2' = homologação |
 | `cert_password` | string | null | no | `None` | Senha do certificado A1, se houver |
-
-## `br__consult_nfse_status`
-
-Consultar o status de uma NFS-e pelo chave de acesso (chNFSe).
-
-Read-only, não requer confirmação.
-
-`[Unverified — endpoint e formato de resposta são inferidos.]`
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `ch_nfse` | string | yes |  | Chave de acesso da NFS-e (53 caracteres, formato NFS[0-9]{50}) |
-| `client_id` | string | yes |  | Client ID OAuth2 gov.br |
-| `client_secret` | string | yes |  | Client Secret OAuth2 gov.br |
-| `tp_amb` | string | no | `'2'` | Identificação do Ambiente (tpAmb): '1' = produção, '2' = homologação |
-| `scope` | string | null | no | `None` | OAuth2 scope override |
-| `endpoint_override` | string | null | no | `None` | URL base do ADN override |
 
 ## `br__consult_sefaz_status`
 
@@ -237,11 +200,11 @@ Returns a dict with:
 
 ## `br__generate_nfse`
 
-Gerar um DPS não assinado para NFS-e Nacional (ADN), schema v1.01.
+Gerar um DPS não assinado para NFS-e Nacional, leiaute 1.02 (padrão) ou 1.01.
 
 O DPS (Declaração de Prestação de Serviços) gerado não contém
-``<Signature>`` — assine-o com ``br__sign_nfse`` antes de submeter
-ao ADN via ``br__submit_nfse``.
+``<Signature>`` — assine-o com ``br__sign_nfse``. Este pacote não
+transmite o DPS.
 
 Returns a dict with:
 - ``xml``: the generated unsigned DPS XML string
@@ -250,7 +213,7 @@ Returns a dict with:
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `dps` | object | yes |  | DPS data matching the NFSeDocument schema (NFS-e Nacional, ADN, schema v1.01) |
+| `dps` | object | yes |  | DPS data matching the NFSeDocument schema (NFS-e Nacional, layout 1.02 or 1.01) |
 
 ## `br__sign_nfe`
 
@@ -284,7 +247,7 @@ Algoritmo: RSA-SHA1 (padrão XMLDSigSigner).
 `[Unverified para NFS-e Nacional — confirme no manual ADN antes de usar em produção.]`
 
 Somente certificados A1 (PKCS#12 em arquivo) são suportados.
-A3 (hardware token/HSM) `[NEED: não modelado]`.
+A3 (hardware token/HSM) não é suportado.
 
 Returns a dict with ``xml`` (the signed DPS) or ``error``.
 
@@ -349,31 +312,6 @@ caso de sucesso, ou `error`.
 | `endpoint_override` | string | null | no | `None` | URL completa do webservice NFeAutorizacao4 (sobrepõe a tabela de roteamento por UF) |
 | `confirmation_token` | string | null | no | `None` | Token de confirmação obtido de uma chamada anterior pendente. |
 
-## `br__submit_nfse`
-
-Submeter um DPS assinado ao ADN para geração da NFS-e Nacional.
-
-Submissão ao ADN é uma operação irreversível em produção e exige
-confirmação em duas etapas (``ConfirmationGate``). Defina ``BR_READ_ONLY=1``
-para desabilitar esta ferramenta.
-
-`[Unverified — endpoint ADN, formato de requisição e resposta são inferidos
-de fontes secundárias. Verifique no manual ADN antes do uso em produção.]`
-
-Retorna campos de status do ADN (``cStat``, ``xMotivo``) e opcionalmente
-o XML da NFS-e gerada (``nfse_xml``).
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `client_id` | string | yes |  | Client ID OAuth2 gov.br (registrado no portal de desenvolvedores) |
-| `client_secret` | string | yes |  | Client Secret OAuth2 gov.br |
-| `xml_content` | string | null | no | `None` | DPS assinado (saída de br__sign_nfse). Informe xml_content ou xml_base64. |
-| `xml_base64` | string | null | no | `None` | DPS assinado codificado em base64. |
-| `tp_amb` | string | no | `'2'` | Identificação do Ambiente (tpAmb): '1' = produção, '2' = homologação |
-| `scope` | string | null | no | `None` | OAuth2 scope override (padrão: 'openid govbr_empresa') |
-| `endpoint_override` | string | null | no | `None` | URL base do ADN (sobrepõe a URL padrão por ambiente) |
-| `confirmation_token` | string | null | no | `None` | Token de confirmação obtido de uma chamada anterior pendente. |
-
 ## `br__validate_cnpj`
 
 Validate a Brazilian CNPJ (company tax ID).
@@ -428,11 +366,11 @@ Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
 
 ## `br__validate_nfse_xml`
 
-Validar um DPS ou NFSe contra o XSD v1.01 do ADN.
+Validar um DPS ou NFSe contra o XSD do leiaute indicado em ``versao``.
 
-Seleciona automaticamente o schema com base no elemento raiz:
-- ``<DPS>`` → valida contra ``DPS_v1.01.xsd`` (``<Signature>`` opcional)
-- ``<NFSe>`` → valida contra ``NFSe_v1.01.xsd`` (``<Signature>`` obrigatória)
+Seleciona o schema pelo elemento raiz e pelo atributo ``versao``:
+- ``<DPS>`` → ``DPS_v1.02.xsd`` ou ``DPS_v1.01.xsd`` (``<Signature>`` opcional)
+- ``<NFSe>`` → ``NFSe_v1.02.xsd`` ou ``NFSe_v1.01.xsd`` (``<Signature>`` obrigatória)
 
 Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
 

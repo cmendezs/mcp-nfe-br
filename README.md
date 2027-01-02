@@ -14,7 +14,7 @@
 
 `mcp-nfe-br` is an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server providing tools for issuing and validating Brazilian electronic fiscal documents: **NF-e (modelo 55)**, **NFC-e (modelo 65)**, **NFS-e Nacional** (ADN), and **CT-e (modelo 57)**. This server is part of the `mcp-einvoicing-*` / `mcp-*-*` family, built on [`mcp-einvoicing-core`](https://github.com/cmendezs/mcp-einvoicing-core), which provides the base data model, HTTP/OAuth2 utilities, and shared MCP server infrastructure.
 
-**Current status (v0.14.0):** NF-e/NFC-e (modelo 55/65, schema 4.00) and NFS-e Nacional (ADN, schema v1.01) generation, ICP-Brasil signing, XSD validation, and gated SEFAZ/ADN submission are implemented. NF-e/NFC-e now also covers the `010e_v.1.02` schema delta (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, and the SEFAZ alert-message response group) and `emit/IE` optional for taxpayers exclusively subject to IBS/CBS (NT 2026.007). The bundled NF-e schema is `PL_010i_v1.03` (NT 2025.002 v1.62). **CT-e (modelo 57)** generation/signing/validation and SEFAZ event submission (cancelamento, Carta de Correção) were added starting v0.6.0 — v1 scope is intentionally narrow: **modal rodoviário only**, **ICMS CST 00 only**, and **no bundled/verified CT-e webservice endpoint table** (every SEFAZ CT-e call requires an explicit `endpoint_override`). See the "CT-e (modelo 57)" tools section below for the full field-level reference. Since v0.11.0, NF-e/NFC-e also supports `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` and `gPgtoVinc` (NT 2026.005, 2026.006 and 2026.008).
+**Current status (v0.15.0):** NF-e/NFC-e (modelo 55/65, schema 4.00) and NFS-e Nacional (layouts 1.02 and 1.01) generation, ICP-Brasil signing, XSD validation, and gated SEFAZ submission (NF-e/NFC-e) are implemented. NFS-e transmission is not provided. NF-e/NFC-e now also covers the `010e_v.1.02` schema delta (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, and the SEFAZ alert-message response group) and `emit/IE` optional for taxpayers exclusively subject to IBS/CBS (NT 2026.007). The bundled NF-e schema is `PL_010i_v1.03` (NT 2025.002 v1.62). **CT-e (modelo 57)** generation/signing/validation and SEFAZ event submission (cancelamento, Carta de Correção) were added starting v0.6.0 — v1 scope is intentionally narrow: **modal rodoviário only**, **ICMS CST 00 only**, and **no bundled/verified CT-e webservice endpoint table** (every SEFAZ CT-e call requires an explicit `endpoint_override`). See the "CT-e (modelo 57)" tools section below for the full field-level reference. Since v0.11.0, NF-e/NFC-e also supports `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` and `gPgtoVinc` (NT 2026.005, 2026.006 and 2026.008).
 
 ## Installation
 
@@ -52,8 +52,8 @@ safety/logging toggles:
 
 | Variable | Description | Default |
 |---|---|---|
-| `BR_READ_ONLY` | Master switch. Set to `1` to disable write tools across **all** sub-formats: NF-e/NFC-e (`br__submit_nfe`, `br__distribute_dfe`), NFS-e (`br__submit_nfse`, `br__cancel_nfse`), and CT-e (`br__submit_cte`, `br__cancel_cte`, `br__correct_cte`). Safe mode for exploration. The SEFAZ environment (production/homologation) is selected per call via the `tp_amb` argument. | — |
-| `BR_CTE_READ_ONLY` | Set to `1` to disable *only* the CT-e write tools (`br__submit_cte`, `br__cancel_cte`, `br__correct_cte`), leaving NF-e/NFS-e writes enabled. Independent of `BR_READ_ONLY` — either variable set to `1` is sufficient to block CT-e writes; you do not need both. | — |
+| `BR_READ_ONLY` | Master switch. Set to `1` to disable write tools across **all** sub-formats: NF-e/NFC-e (`br__submit_nfe`, `br__distribute_dfe`) and CT-e (`br__submit_cte`, `br__cancel_cte`, `br__correct_cte`). Safe mode for exploration. The SEFAZ environment (production/homologation) is selected per call via the `tp_amb` argument. | — |
+| `BR_CTE_READ_ONLY` | Set to `1` to disable *only* the CT-e write tools (`br__submit_cte`, `br__cancel_cte`, `br__correct_cte`), leaving NF-e writes enabled. Independent of `BR_READ_ONLY` — either variable set to `1` is sufficient to block CT-e writes; you do not need both. | — |
 | `LOG_LEVEL` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
 
 ## Claude Desktop integration
@@ -216,6 +216,30 @@ Builds an access key (`chNFe`, 44 characters) with a modulo 11 check digit, from
 | `c_nf` | `string` | no | Random numeric code (cNF, 8 digits); auto-generated if omitted |
 
 Returns `{"chave_acesso": ..., "cnf": ...}`.
+
+## NFS-e Nacional tools
+
+Layout **1.02** (NT 009 v1.02, XSD package 2026-12-08) is the default. Layout **1.01** remains available: the ADN manual v3.0 (2026-12-14) reports both production environments running in parallel and gives no end date. The production and restricted-production XSD packages of 1.02 are identical.
+
+| Tool | Purpose |
+|---|---|
+| `br__generate_nfse` | Builds an unsigned DPS. Set `versao` to `"1.01"` for the previous layout. |
+| `br__validate_nfse_xml` | Validates a DPS or NFS-e against the XSD of the layout in its `versao` attribute. |
+| `br__sign_nfse` | Signs the DPS with an ICP-Brasil A1 certificate. The algorithm (RSA-SHA1) is unverified. |
+
+In layout 1.02 the generator emits `finNFSe=0`, `indDest` (derived from the optional `dest` group) and the declared `IBSCBS` group:
+
+```json
+{
+  "ibscbs": {"cst": "000", "c_class_trib": "000001", "c_ind_op": "030101"}
+}
+```
+
+`ibscbs` also accepts `ind_final`, `tp_oper`, `ref_nfse`, `tp_ente_gov`, `c_cred_pres`, `cst_reg` with `c_class_trib_reg`, and `p_dif_uf`, `p_dif_mun`, `p_dif_cbs`. The codes are not checked against the official tables or the tax calculator.
+
+Not modeled: substitution, intermediary, foreign parties, foreign trade, construction, events, discounts, tax base adjustments, federal taxes, real estate, movable goods, condominiums (so subitem 99.05 cannot be declared completely) and adjustment notes.
+
+> **No transmission.** This package does not send, consult or cancel NFS-e. The official manuals describe a JSON API published as Swagger pages (`https://sefin.nfse.gov.br/v2/docs/index` for layout 1.02), which this package has not been aligned with. Send the signed DPS by other means.
 
 ## CT-e (modelo 57) tools
 
