@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 import pytest
+from lxml import etree
 
 from mcp_nfe_br.tools.generation import (
     br__build_access_key,
@@ -42,7 +43,8 @@ def test_sign_nfe_returns_signed_xml(p12_path: Path) -> None:
     sign_result = br__sign_nfe(
         cert_path=str(p12_path), xml_content=gen_result["xml"], cert_password="test"
     )
-    assert "<ds:Signature" in sign_result["xml"]
+    root = etree.fromstring(sign_result["xml"].encode("utf-8"))
+    assert root.find("{http://www.w3.org/2000/09/xmldsig#}Signature") is not None
 
 
 def test_sign_then_validate_nfe_uses_signed_schema(p12_path: Path) -> None:
