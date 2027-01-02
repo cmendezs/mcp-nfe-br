@@ -14,7 +14,7 @@
 
 `mcp-nfe-br` é um servidor [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que fornece ferramentas para a emissão e validação de documentos fiscais eletrônicos brasileiros: **NF-e (modelo 55)**, **NFC-e (modelo 65)**, **NFS-e Nacional** (ADN) e **CT-e (modelo 57)**. Este servidor faz parte da família `mcp-einvoicing-*` / `mcp-*-*`, construída sobre [`mcp-einvoicing-core`](https://github.com/cmendezs/mcp-einvoicing-core), que fornece o modelo de dados base, utilitários HTTP/OAuth2, e a infraestrutura comum de servidores MCP.
 
-**Status atual (v0.11.0):** geração, assinatura ICP-Brasil, validação XSD e submissão gated à SEFAZ/ADN estão implementadas para NF-e/NFC-e (modelo 55/65, schema 4.00) e NFS-e Nacional (ADN, schema v1.01). NF-e/NFC-e agora também cobre o delta do schema `010e_v.1.02` (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, e o grupo de mensagens de alerta na resposta da SEFAZ) e o delta `010f_v.1.04` (NT 2026.007 — `emit/IE` opcional para contribuintes exclusivos de IBS/CBS, produção em 2026-11-03) sobre a base `PL_010d`. A cobertura de **CT-e (modelo 57)** — geração, assinatura, validação e submissão de eventos SEFAZ (cancelamento, Carta de Correção) — começou na v0.6.0. O escopo v1 é intencionalmente restrito: **apenas modal rodoviário**, **apenas ICMS CST 00**, e **nenhuma tabela de endpoints de webservice CT-e embutida/verificada** (toda chamada SEFAZ CT-e exige `endpoint_override` explícito). Veja a seção "Ferramentas CT-e (modelo 57)" abaixo para a referência completa em nível de campo. Desde a v0.11.0, NF-e/NFC-e também suporta `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` e `gPgtoVinc` (NT 2026.005, 2026.006 e 2026.008); a emissão dos grupos IBS/CBS sabidamente ainda não valida contra o schema oficial.
+**Status atual (v0.14.0):** geração, assinatura ICP-Brasil, validação XSD e submissão gated à SEFAZ/ADN estão implementadas para NF-e/NFC-e (modelo 55/65, schema 4.00) e NFS-e Nacional (ADN, schema v1.01). NF-e/NFC-e agora também cobre o delta do schema `010e_v.1.02` (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, e o grupo de mensagens de alerta na resposta da SEFAZ) e `emit/IE` opcional para contribuintes exclusivos de IBS/CBS (NT 2026.007). O schema de NF-e embutido é o `PL_010i_v1.03` (NT 2025.002 v1.62). A cobertura de **CT-e (modelo 57)** — geração, assinatura, validação e submissão de eventos SEFAZ (cancelamento, Carta de Correção) — começou na v0.6.0. O escopo v1 é intencionalmente restrito: **apenas modal rodoviário**, **apenas ICMS CST 00**, e **nenhuma tabela de endpoints de webservice CT-e embutida/verificada** (toda chamada SEFAZ CT-e exige `endpoint_override` explícito). Veja a seção "Ferramentas CT-e (modelo 57)" abaixo para a referência completa em nível de campo. Desde a v0.11.0, NF-e/NFC-e também suporta `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` e `gPgtoVinc` (NT 2026.005, 2026.006 e 2026.008).
 
 ## Instalação
 
@@ -171,13 +171,21 @@ Cobertura da fase 1 para os grupos de tributos por item:
 | PIS/COFINS | CST `01`/`02` (alíquota) ou `04`-`09` (não tributado) | grupo omitido se `pis_cst`/`cofins_cst` forem `None` |
 | IPI | CST `00`/`49`/`50`/`99` (tributado) ou outro (não tributado) | grupo omitido se `ipi_cst` for `None` |
 
-IBS/CBS (`IBSCBS` do item, incluindo `gTribSN`, e o grupo monofásico `gIBSCBSMono`), Imposto Seletivo e os grupos de totais (`ISTot`, `IBSCBSTot`) estão modelados e validados por XSD contra PL_010h_v1.03. Emitentes sem `emit/IE` (contribuinte exclusivo do IBS/CBS, NT 2026.007) são suportados e autorizados na SVRS. Os subgrupos de diferimento, devolução, redução e Suframa ainda não estão modelados.
+IBS/CBS (`IBSCBS` do item, incluindo `gTribSN`, e o grupo monofásico `gIBSCBSMono`), Imposto Seletivo e os grupos de totais (`ISTot`, `IBSCBSTot`) estão modelados e validados por XSD contra PL_010i_v1.03. Emitentes sem `emit/IE` (contribuinte exclusivo do IBS/CBS, NT 2026.007) são suportados e autorizados na SVRS. Os subgrupos de diferimento, devolução, redução de alíquota e Suframa ainda não estão modelados. A NT 2026.012, a NT 2026.013 e os eventos de NF-e não estão implementados.
+
+As regras da NT 2025.002 v1.62 que não dependem de dados da SEFAZ são verificadas a partir das próprias datas, conforme `dhEmi` e `tpAmb` (produção / homologação):
+
+| A partir de | Regras |
+|---|---|
+| 2026-12-14 / 2026-12-07 | UB16a-10 |
+| 2027-03-22 / 2027-02-22 | C24-10, C25-10, C26-10, C26-20, C27-10, E22-10, E23-10, UB16a-20, UB16a-30, UB16b-10, UB16c-10, UB56a-10, UB56a-20 |
+| 2027-04-26 / 2027-03-29 | I17c-10, VB01-05, W60-05, W60-10, UB12-05 (somente homologação) |
 
 ---
 
 ### `br__validate_nfe_xml`
 
-Valida um XML NF-e/NFC-e 4.00 contra o XSD oficial PL_010d, com os deltas do `PL_010e_v.1.02` e `PL_010f_v.1.04` aplicados (variante local "sem assinatura", veja nota abaixo).
+Valida um XML NF-e/NFC-e 4.00 contra o XSD oficial PL_010i_v1.03 (variante local "sem assinatura", veja nota abaixo).
 
 | Parâmetro | Tipo | Obrigatório | Descrição |
 |---|---|---|---|
@@ -188,7 +196,7 @@ Valida um XML NF-e/NFC-e 4.00 contra o XSD oficial PL_010d, com os deltas do `PL
 
 Retorna `{"valid": bool, "errors": [...], "metadata": {"schema_version": ...}}`.
 
-> **[Inference]**: o XSD oficial (`nfe_v4.00.xsd`/`leiauteNFe_v4.00.xsd`, PL_010d) exige `<ds:Signature>` como filho obrigatório de `<NFe>`. Como a fase 1 gera documentos não assinados, esta ferramenta valida contra uma cópia derivada local (`nfe_v4.00_unsigned.xsd`) onde `<ds:Signature>` passou a ser opcional (`minOccurs="0"`). A validação de documentos **assinados** (fase futura) deve usar o XSD oficial sem modificações.
+> **[Inference]**: o XSD oficial (`nfe_v4.00.xsd`/`leiauteNFe_v4.00.xsd`, PL_010i_v1.03) exige `<Signature>` como filho obrigatório de `<NFe>`. Como a fase 1 gera documentos não assinados, esta ferramenta valida contra uma cópia derivada local (`nfe_v4.00_unsigned.xsd`) onde `<Signature>` passou a ser opcional (`minOccurs="0"`). A validação de documentos **assinados** (fase futura) deve usar o XSD oficial sem modificações.
 
 ---
 
@@ -225,7 +233,7 @@ Retorna `{"xml": ..., "chave_acesso": ..., "warnings": [...]}`.
 
 ### `br__validate_cte_xml`
 
-Valida um XML de CT-e 4.00 contra o XSD PL_CTe_400 embutido (seleciona automaticamente o schema não assinado ou o oficial assinado, conforme a presença de `<ds:Signature>`).
+Valida um XML de CT-e 4.00 contra o XSD PL_CTe_400 embutido (seleciona automaticamente o schema não assinado ou o oficial assinado, conforme a presença de `<Signature>`).
 
 | Parâmetro | Tipo | Obrigatório | Descrição |
 |---|---|---|---|
@@ -272,7 +280,7 @@ mcp-nfe-br/
 │       │   └── nfe_generator.py   # NFeGenerator — gera NF-e/NFC-e 4.00 não assinada
 │       ├── validators/
 │       │   ├── __init__.py
-│       │   └── nfe_xsd.py         # NFeXSDValidator — valida contra XSD PL_010d (variante sem assinatura)
+│       │   └── nfe_xsd.py         # NFeXSDValidator — valida contra XSD PL_010i (variante sem assinatura)
 │       ├── schemas/nfe/           # XSDs bundled (oficiais + variantes "_unsigned")
 │       ├── tools/
 │       │   ├── __init__.py

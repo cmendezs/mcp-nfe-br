@@ -26,7 +26,7 @@ def build_nfse_signer(cert_path: str, cert_password: str | None = None) -> XMLDS
     """Return an ``XMLDSigSigner`` configured for NFS-e Nacional DPS signing.
 
     Signs the ``infDPS`` element (``Id`` attribute) in a DPS document with an
-    enveloped ``ds:Signature`` appended as the last child of ``<DPS>``.
+    enveloped ``Signature`` appended as the last child of ``<DPS>``.
 
     Args:
         cert_path: Path to the ICP-Brasil A1 certificate (PKCS#12 ``.p12`` / ``.pfx``).

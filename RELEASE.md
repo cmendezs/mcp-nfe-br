@@ -1,5 +1,14 @@
 # mcp-nfe-br — Release Notes
 
+## v0.14.0 (2027-01-02): NF-e/NFC-e NT 2025.002 v1.62
+
+- Schema package `PL_010i_v1.03` with the new fields `gIdentificacaoAdicional`, `gContranotaPR`, `cCIBObra`, `indBemMovelUsado`, `identProd`, `vItem`, `gRedBC` and `indTransicao408`.
+- Stateless rules of NT 2025.002 v1.62, applied from their production or homologação date (2026-12-14, 2027-03-22, 2027-04-26).
+- NT 2026.007 v1.12: ICMS allowed on imports by an emitter without IE.
+- Fix: documents with Imposto Seletivo now validate against the schema.
+- Requires `mcp-einvoicing-core>=1.46.1`. `specs/` is no longer in the source distribution.
+- Not included: NF-e events, NT 2026.012 and NT 2026.013.
+
 ## v0.13.3 (2026-12-31): NFS-e access key checked before use in a URL
 
 - Security: `br__consult_nfse_status` and `br__cancel_nfse` require `ch_nfse` to be `NFS` followed by 50 digits.

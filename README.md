@@ -14,7 +14,7 @@
 
 `mcp-nfe-br` is an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server providing tools for issuing and validating Brazilian electronic fiscal documents: **NF-e (modelo 55)**, **NFC-e (modelo 65)**, **NFS-e Nacional** (ADN), and **CT-e (modelo 57)**. This server is part of the `mcp-einvoicing-*` / `mcp-*-*` family, built on [`mcp-einvoicing-core`](https://github.com/cmendezs/mcp-einvoicing-core), which provides the base data model, HTTP/OAuth2 utilities, and shared MCP server infrastructure.
 
-**Current status (v0.11.0):** NF-e/NFC-e (modelo 55/65, schema 4.00) and NFS-e Nacional (ADN, schema v1.01) generation, ICP-Brasil signing, XSD validation, and gated SEFAZ/ADN submission are implemented. NF-e/NFC-e now also covers the `010e_v.1.02` schema delta (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, and the SEFAZ alert-message response group) and the `010f_v.1.04` delta (NT 2026.007 — `emit/IE` optional for taxpayers exclusively subject to IBS/CBS, produção 2026-11-03) on top of the `PL_010d` base. **CT-e (modelo 57)** generation/signing/validation and SEFAZ event submission (cancelamento, Carta de Correção) were added starting v0.6.0 — v1 scope is intentionally narrow: **modal rodoviário only**, **ICMS CST 00 only**, and **no bundled/verified CT-e webservice endpoint table** (every SEFAZ CT-e call requires an explicit `endpoint_override`). See the "CT-e (modelo 57)" tools section below for the full field-level reference. Since v0.11.0, NF-e/NFC-e also supports `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` and `gPgtoVinc` (NT 2026.005, 2026.006 and 2026.008); the IBS/CBS group emission is known not to validate against the official schema yet.
+**Current status (v0.14.0):** NF-e/NFC-e (modelo 55/65, schema 4.00) and NFS-e Nacional (ADN, schema v1.01) generation, ICP-Brasil signing, XSD validation, and gated SEFAZ/ADN submission are implemented. NF-e/NFC-e now also covers the `010e_v.1.02` schema delta (DANFE Simplificado Tipo 2 — `tpImp=6`, `cIndOp`, `ISUFEmit`, and the SEFAZ alert-message response group) and `emit/IE` optional for taxpayers exclusively subject to IBS/CBS (NT 2026.007). The bundled NF-e schema is `PL_010i_v1.03` (NT 2025.002 v1.62). **CT-e (modelo 57)** generation/signing/validation and SEFAZ event submission (cancelamento, Carta de Correção) were added starting v0.6.0 — v1 scope is intentionally narrow: **modal rodoviário only**, **ICMS CST 00 only**, and **no bundled/verified CT-e webservice endpoint table** (every SEFAZ CT-e call requires an explicit `endpoint_override`). See the "CT-e (modelo 57)" tools section below for the full field-level reference. Since v0.11.0, NF-e/NFC-e also supports `vUnComLiq`/`vProdLiq`/`vProdLiqTot`, `emit/tpRegimeIBSCBS`, `cAtivSN`, `gTribSN` and `gPgtoVinc` (NT 2026.005, 2026.006 and 2026.008).
 
 ## Installation
 
@@ -171,13 +171,21 @@ Phase 1 coverage for per-item tax groups:
 | PIS/COFINS | CST `01`/`02` (rate-based) or `04`-`09` (non-taxed) | group omitted if `pis_cst`/`cofins_cst` are `None` |
 | IPI | CST `00`/`49`/`50`/`99` (taxed) or other (non-taxed) | group omitted if `ipi_cst` is `None` |
 
-IBS/CBS (item `IBSCBS` including `gTribSN`, and the monofásico group `gIBSCBSMono`), Imposto Seletivo and the totals groups (`ISTot`, `IBSCBSTot`) are modeled and XSD-validated against PL_010h_v1.03. Emitters without `emit/IE` (contribuinte exclusivo do IBS/CBS, NT 2026.007) are supported and authorized on SVRS. Diferimento, devolução, redução and Suframa subgroups are not yet modeled.
+IBS/CBS (item `IBSCBS` including `gTribSN`, and the monofásico group `gIBSCBSMono`), Imposto Seletivo and the totals groups (`ISTot`, `IBSCBSTot`) are modeled and XSD-validated against PL_010i_v1.03. Emitters without `emit/IE` (contribuinte exclusivo do IBS/CBS, NT 2026.007) are supported and authorized on SVRS. Diferimento, devolução, rate reduction and Suframa subgroups are not yet modeled. NT 2026.012, NT 2026.013 and NF-e events are not implemented.
+
+The NT 2025.002 v1.62 rules that need no SEFAZ data are checked from their own dates, read from `dhEmi` and `tpAmb` (production / homologação):
+
+| From | Rules |
+|---|---|
+| 2026-12-14 / 2026-12-07 | UB16a-10 |
+| 2027-03-22 / 2027-02-22 | C24-10, C25-10, C26-10, C26-20, C27-10, E22-10, E23-10, UB16a-20, UB16a-30, UB16b-10, UB16c-10, UB56a-10, UB56a-20 |
+| 2027-04-26 / 2027-03-29 | I17c-10, VB01-05, W60-05, W60-10, UB12-05 (homologação only) |
 
 ---
 
 ### `br__validate_nfe_xml`
 
-Validates an NF-e/NFC-e 4.00 XML document against the official PL_010d XSD, patched with the `PL_010e_v.1.02` and `PL_010f_v.1.04` deltas (local "unsigned" variant, see note below).
+Validates an NF-e/NFC-e 4.00 XML document against the official PL_010i_v1.03 XSD (local "unsigned" variant, see note below).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -188,7 +196,7 @@ Validates an NF-e/NFC-e 4.00 XML document against the official PL_010d XSD, patc
 
 Returns `{"valid": bool, "errors": [...], "metadata": {"schema_version": ...}}`.
 
-> **[Inference]**: the official XSD (`nfe_v4.00.xsd`/`leiauteNFe_v4.00.xsd`, PL_010d) requires `<ds:Signature>` as a mandatory child of `<NFe>`. Since Phase 1 generates unsigned documents, this tool validates against a local derived copy (`nfe_v4.00_unsigned.xsd`) where `<ds:Signature>` has been made optional (`minOccurs="0"`). Validation of **signed** documents (future phase) should use the official XSD without modifications.
+> **[Inference]**: the official XSD (`nfe_v4.00.xsd`/`leiauteNFe_v4.00.xsd`, PL_010i_v1.03) requires `<Signature>` as a mandatory child of `<NFe>`. Since Phase 1 generates unsigned documents, this tool validates against a local derived copy (`nfe_v4.00_unsigned.xsd`) where `<Signature>` has been made optional (`minOccurs="0"`). Validation of **signed** documents (future phase) should use the official XSD without modifications.
 
 ---
 
@@ -225,7 +233,7 @@ Returns `{"xml": ..., "chave_acesso": ..., "warnings": [...]}`.
 
 ### `br__validate_cte_xml`
 
-Validates a CT-e 4.00 XML document against the bundled PL_CTe_400 XSD (auto-selects the unsigned or official signed schema based on `<ds:Signature>` presence).
+Validates a CT-e 4.00 XML document against the bundled PL_CTe_400 XSD (auto-selects the unsigned or official signed schema based on `<Signature>` presence).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -272,7 +280,7 @@ mcp-nfe-br/
 │       │   └── nfe_generator.py   # NFeGenerator — generates unsigned NF-e/NFC-e 4.00
 │       ├── validators/
 │       │   ├── __init__.py
-│       │   └── nfe_xsd.py         # NFeXSDValidator — validates against PL_010d XSD (unsigned variant)
+│       │   └── nfe_xsd.py         # NFeXSDValidator — validates against PL_010i XSD (unsigned variant)
 │       ├── schemas/nfe/           # Bundled XSDs (official + "_unsigned" variants)
 │       ├── tools/
 │       │   ├── __init__.py

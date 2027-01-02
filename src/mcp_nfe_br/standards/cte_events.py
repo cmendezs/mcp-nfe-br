@@ -11,7 +11,7 @@ equivalent text for CC-e).
 Event document shape (`TEvento`, `eventoCTeTiposBasico_v4.00.xsd`):
 `<eventoCTe><infEvento Id="ID<tpEvento><chCTe><nSeqEvento>">...<detEvento
 versaoEvento="4.00"><evCancCTe|evCCeCTe>...</...></detEvento></infEvento>
-<ds:Signature/></eventoCTe>`. `detEvento` is `<xs:any processContents="skip">`
+<Signature/></eventoCTe>`. `detEvento` is `<xs:any processContents="skip">`
 in the main event schema (same "outer schema doesn't validate the
 event-specific payload" pattern as `infModal` — see `cte_generator.py`).
 

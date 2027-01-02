@@ -4,10 +4,10 @@ Two schemas are bundled under ``mcp_nfe_br/schemas/nfse/``, both from the
 official v1.01 package (`nfse-esquemas_xsd-v1-01-20260209.zip`):
 
 - ``DPS_v1.01.xsd`` — for the Declaração de Prestação de Serviços submitted
-  by the contributor. ``<ds:Signature>`` is optional (``minOccurs="0"``) in
+  by the contributor. ``<Signature>`` is optional (``minOccurs="0"``) in
   TCDPS, so this schema validates both unsigned and signed DPS documents.
 - ``NFSe_v1.01.xsd`` — for the NFS-e returned by ADN after processing.
-  ``<ds:Signature>`` is mandatory in TCNFSe (added by ADN).
+  ``<Signature>`` is mandatory in TCNFSe (added by ADN).
 
 ``NFSeXSDValidator.validate`` selects the schema automatically based on the
 XML root element local name:

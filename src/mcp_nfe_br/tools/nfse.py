@@ -29,7 +29,7 @@ def br__generate_nfse(
     """Gerar um DPS não assinado para NFS-e Nacional (ADN), schema v1.01.
 
     O DPS (Declaração de Prestação de Serviços) gerado não contém
-    ``<ds:Signature>`` — assine-o com ``br__sign_nfse`` antes de submeter
+    ``<Signature>`` — assine-o com ``br__sign_nfse`` antes de submeter
     ao ADN via ``br__submit_nfse``.
 
     Returns a dict with:
@@ -73,8 +73,8 @@ def br__validate_nfse_xml(
     """Validar um DPS ou NFSe contra o XSD v1.01 do ADN.
 
     Seleciona automaticamente o schema com base no elemento raiz:
-    - ``<DPS>`` → valida contra ``DPS_v1.01.xsd`` (``<ds:Signature>`` opcional)
-    - ``<NFSe>`` → valida contra ``NFSe_v1.01.xsd`` (``<ds:Signature>`` obrigatória)
+    - ``<DPS>`` → valida contra ``DPS_v1.01.xsd`` (``<Signature>`` opcional)
+    - ``<NFSe>`` → valida contra ``NFSe_v1.01.xsd`` (``<Signature>`` obrigatória)
 
     Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
     """
@@ -97,7 +97,7 @@ def br__sign_nfse(
 ) -> dict[str, object]:
     """Aplicar assinatura XML-DSig ICP-Brasil ao DPS da NFS-e Nacional.
 
-    Assina o elemento ``<infDPS>`` com enveloped ``ds:Signature`` adicionada
+    Assina o elemento ``<infDPS>`` com enveloped ``Signature`` adicionada
     como último filho de ``<DPS>``, usando
     ``mcp_nfe_br.standards.nfse_signer.build_nfse_signer``.
 

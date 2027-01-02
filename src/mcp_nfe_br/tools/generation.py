@@ -45,14 +45,13 @@ def br__generate_nfe(
         "Documento não assinado (use br__sign_nfe com um certificado ICP-Brasil A1 antes da submissão à SEFAZ).",
         "Documento não transmitido à SEFAZ (submissão via webservice não implementada nesta fase).",
         (
-            "[BR-TL-4/BR-INV-2] NT 2025.002-RTC v1.50, regra UB12-10 (Grupo UB — IBS/CBS/IS "
-            "item-level) torna-se obrigatória: homologação a partir de NF-e com dhEmi >= "
-            "2026-07-01 (CRT 3=Regime Normal); produção a partir de dhEmi >= 2026-08-03 (CRT "
-            "3); produção a partir de 2027-01-04 para CRT 1/2/4 (Simples Nacional/MEI). "
-            "Exceções: NF-e de devolução/complementar referenciando original anterior a 2026; "
-            "itens na tabela de combustíveis sujeitos à tributação monofásica (cProdANP). "
-            "[NEED: remover este aviso após 2026-08-03, ou antes se NT 2025.002 v1.51+ alterar "
-            "novamente a data]"
+            "NT 2025.002-RTC v1.62, regra UB12-10 (grupo IBSCBS obrigatório no item): "
+            "implementação em homologação para NF-e com dhEmi a partir de 2026-07-01 e "
+            "emitente com CRT 3 (Regime Normal); implementação futura para produção. "
+            "Exceções: NF-e de devolução (finNFe=4) ou complementar (finNFe=2) que "
+            "referencia NF-e emitida antes de 2027; item com cProdANP presente na Tabela "
+            "de Combustíveis Sujeitos à Tributação Monofásica. Este pacote não verifica "
+            "a regra UB12-10."
         ),
     ]
 
@@ -65,12 +64,12 @@ def br__validate_nfe_xml(
     ] = None,
     xml_base64: Annotated[str | None, "Base64-encoded NF-e/NFC-e XML bytes."] = None,
 ) -> dict[str, object]:
-    """Validate an NF-e/NFC-e XML (modelo 55/65, schema 4.00) against the bundled PL_010d XSD.
+    """Validate an NF-e/NFC-e XML (modelo 55/65, schema 4.00) against the bundled PL_010i_v1.03 XSD.
 
     `NFeXSDValidator` selects the schema automatically: documents without a
-    `<ds:Signature>` are validated against the unsigned derivative; signed
+    `<Signature>` are validated against the unsigned derivative; signed
     documents (produced by `br__sign_nfe`) are validated against the
-    unmodified official schema, which requires `<ds:Signature>`.
+    unmodified official schema, which requires `<Signature>`.
 
     Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
     """
@@ -93,7 +92,7 @@ def br__sign_nfe(
     """Apply an ICP-Brasil enveloped XML-DSig signature to an NF-e/NFC-e XML.
 
     Signs `<infNFe>` per MOC 7.0 Table 4-2 (RSA-SHA1 / SHA-1, enveloped
-    transform, `ds:Signature` appended as the last child of `<NFe>`) using
+    transform, `Signature` appended as the last child of `<NFe>`) using
     `mcp_nfe_br.standards.nfe_signer.build_nfe_signer`.
 
     Only ICP-Brasil A1 (PKCS#12 file-based) certificates are supported.

@@ -5,16 +5,16 @@ derived from the official `PL_CTe_400` package, same pattern as
 `nfe_xsd.py`:
 
 - ``cte_v4.00_unsigned.xsd`` / ``cteTiposBasico_v4.00_unsigned.xsd`` — a
-  derivative where ``<ds:Signature>`` (last child of ``<CTe>``) is changed
+  derivative where ``<Signature>`` (last child of ``<CTe>``) is changed
   from mandatory to ``minOccurs="0"``. Used for documents produced by
   `CTeGenerator`, which emits unsigned `<CTe><infCte>…</infCte></CTe>`.
 - ``cte_v4.00.xsd`` / ``cteTiposBasico_v4.00.xsd`` — the unmodified
-  official schema, where `<ds:Signature>` is mandatory. Used once
+  official schema, where `<Signature>` is mandatory. Used once
   `mcp_nfe_br.standards.cte_signer` has applied an ICP-Brasil XML-DSig
   signature.
 
 `CTeXSDValidator` selects between the two automatically: if the document's
-`<CTe>` root contains a `<ds:Signature>` child, it is validated against the
+`<CTe>` root contains a `<Signature>` child, it is validated against the
 official (signed) schema; otherwise against the unsigned derivative.
 """
 
@@ -46,7 +46,7 @@ class CTeXSDValidator(BaseDocumentValidator):
     """Validates CT-e 4.00 XML against the bundled PL_CTe_400 XSD.
 
     Automatically selects the unsigned derivative or the official
-    (signature-required) schema based on whether `<ds:Signature>` is present.
+    (signature-required) schema based on whether `<Signature>` is present.
     """
 
     def __init__(self) -> None:

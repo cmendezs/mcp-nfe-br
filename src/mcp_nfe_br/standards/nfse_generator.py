@@ -15,7 +15,7 @@ The ``DPS`` root element carries ``versao="1.01"`` and
 ``xmlns="http://www.sped.fazenda.gov.br/nfse"``. Child elements inherit the
 namespace and are serialized without an explicit prefix.
 
-Signing (inserting ``<ds:Signature>`` over ``infDPS``) is handled separately
+Signing (inserting ``<Signature>`` over ``infDPS``) is handled separately
 by ``mcp_nfe_br.standards.nfse_signer``; the returned XML contains no
 Signature element.
 

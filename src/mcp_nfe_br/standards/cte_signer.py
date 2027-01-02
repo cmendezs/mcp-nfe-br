@@ -43,8 +43,8 @@ def build_cte_event_signer(cert_path: str, cert_password: str | None = None) -> 
     enveloped XML-DSig — targets `infEvento` instead of `infCte`.
 
     `[Verified locally]` — `eventoCTeTiposBasico_v4.00.xsd`: the `Id`
-    attribute referenced by `ds:Signature` lives on `<infEvento>`, and
-    `<ds:Signature>` is a mandatory sibling of `<infEvento>` inside
+    attribute referenced by `Signature` lives on `<infEvento>`, and
+    `<Signature>` is a mandatory sibling of `<infEvento>` inside
     `<eventoCTe>` (same shape as NF-e's own event signing, RSA-SHA1/SHA-1).
     """
     return XMLDSigSigner(

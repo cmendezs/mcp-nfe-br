@@ -3,7 +3,7 @@
 Assembles an **unsigned** `<NFe><infNFe>…</infNFe></NFe>` document from a
 `BRInvoice`. Field order within each group (`ide`, `emit`, `dest`, `det`,
 `total`, `transp`, `pag`) follows `schemas/nfe/leiauteNFe_v4.00.xsd`
-(PL_010d) `[Verified locally]`.
+(PL_010i_v1.03) `[Verified locally]`.
 
 ICP-Brasil XML-DSig signing is a later phase — no `<Signature>` element is
 emitted. The seam is the returned XML string: a signer would parse it,
@@ -56,7 +56,9 @@ from mcp_einvoicing_core.xml_utils import format_amount, format_quantity, xml_el
 from mcp_nfe_br.models.invoice import (
     BREndereco,
     BRGrupoIBSCBSTot,
+    BRGrupoRedBC,
     BRGrupoTribSN,
+    BRIdentProd,
     BRInvoice,
     BRInvoiceLine,
 )
@@ -139,6 +141,13 @@ def _endereco_block(tag: str, end: BREndereco, *, include_fone: bool = True) -> 
     return xml_element(tag, "".join(p for p in parts if p), unsafe=True)
 
 
+def _identificacao_adicional(cpf: str | None, cnpj: str | None) -> str:
+    if not cpf and not cnpj:
+        return ""
+    inner = xml_optional("CPFAdicional", cpf) + xml_optional("CNPJAdicional", cnpj)
+    return xml_element("gIdentificacaoAdicional", inner, unsafe=True)
+
+
 def _emit_block(invoice: BRInvoice) -> str:
     emit = invoice.emitente
     doc_block = xml_element("CNPJ", emit.cnpj) if emit.cnpj else xml_element("CPF", emit.cpf or "")
@@ -153,6 +162,10 @@ def _emit_block(invoice: BRInvoice) -> str:
         xml_element("CRT", emit.crt.value),
         xml_optional("tpRegimeIBSCBS", emit.tp_regime_ibscbs),
         xml_optional("ISUFEmit", emit.isuf_emit),
+        _identificacao_adicional(emit.cpf_adicional, emit.cnpj_adicional),
+        xml_element("gContranotaPR", xml_element("cIndOpCN", emit.ind_op_cn), unsafe=True)
+        if emit.ind_op_cn
+        else "",
     ]
     return xml_element("emit", "".join(p for p in parts if p), unsafe=True)
 
@@ -174,6 +187,8 @@ def _dest_block(invoice: BRInvoice) -> str:
         xml_element("indIEDest", dest.ind_ie_dest),
         xml_optional("IE", dest.ie),
         xml_optional("email", dest.email),
+        xml_optional("cCIBObra", dest.c_cib_obra),
+        _identificacao_adicional(dest.cpf_adicional, dest.cnpj_adicional),
     ]
     return xml_element("dest", "".join(p for p in parts if p), unsafe=True)
 
@@ -424,21 +439,44 @@ def _ipi_block(line: BRInvoiceLine) -> str:
 def _imposto_seletivo_block(line: BRInvoiceLine) -> str:
     """Emit <IS> (Imposto Seletivo, Grupo UB subgrupo IS, UB01-UB11).
 
-    Returns "" when `line.imposto_seletivo` is None.
-    [Unverified — XML element names per NT_2025.002_v1.50_RTC; verify against final XSD]
+    Returns "" when `line.imposto_seletivo` is None. Element names and order follow
+    `TIS` in `DFeTiposBasicos_v1.00.xsd` (PL_010i_v1.03); completeness is checked by
+    `NFeXSDValidator`. NT 2026.013 reshapes this group and is not implemented.
     """
     is_ = line.imposto_seletivo
     if is_ is None:
         return ""
     parts = [
-        xml_optional("cstIS", is_.cst_is),
+        xml_optional("CSTIS", is_.cst_is),
         xml_optional("cClassTribIS", is_.c_class_trib_is),
         xml_optional("vBCIS", _d2(is_.v_bc_is) if is_.v_bc_is else None),
         xml_optional("pIS", _percent(is_.p_is) if is_.p_is else None),
-        xml_optional("pISEspec", _percent(is_.p_is_espec) if is_.p_is_espec else None),
+        xml_optional("adRemIS", _percent(is_.p_is_espec) if is_.p_is_espec else None),
+        xml_optional("uTrib", is_.u_trib),
+        xml_optional("qTrib", _q4(is_.q_trib) if is_.q_trib else None),
         xml_optional("vIS", _d2(is_.v_is) if is_.v_is else None),
     ]
     return xml_element("IS", "".join(p for p in parts if p), unsafe=True)
+
+
+def _red_bc_xml(red: BRGrupoRedBC | None) -> str:
+    if red is None:
+        return ""
+    inner = xml_optional(
+        "vRedBCIBS", _d2(red.v_red_bc_ibs) if red.v_red_bc_ibs else None
+    ) + xml_optional("vRedBCCBS", _d2(red.v_red_bc_cbs) if red.v_red_bc_cbs else None)
+    return xml_element("gRedBC", inner, unsafe=True)
+
+
+def _ident_prod_xml(ident: BRIdentProd | None) -> str:
+    if ident is None:
+        return ""
+    inner = (
+        xml_optional("tpIdentProd", ident.tp_ident_prod)
+        + "".join(xml_element("cIdentProd", code) for code in ident.c_ident_prod)
+        + xml_optional("indAutomotor", ident.ind_automotor)
+    )
+    return xml_element("identProd", inner, unsafe=True)
 
 
 def _ibs_cbs_block(line: BRInvoiceLine) -> str:
@@ -492,6 +530,7 @@ def _ibs_cbs_block(line: BRInvoiceLine) -> str:
         cbs_inner = "".join(
             [
                 xml_optional("pCBS", _percent(g.cbs.p_cbs) if g.cbs.p_cbs else None),
+                xml_optional("indTransicao408", "1" if g.cbs.ind_transicao_408 else None),
                 xml_optional("vCBS", _d2(g.cbs.v_cbs) if g.cbs.v_cbs else None),
             ]
         )
@@ -501,6 +540,7 @@ def _ibs_cbs_block(line: BRInvoiceLine) -> str:
     g_ibscbs_inner = "".join(
         [
             xml_optional("vBC", _d2(g.v_bc) if g.v_bc else None),
+            _red_bc_xml(g.g_red_bc),
             ibs_uf_xml,
             ibs_mun_xml,
             xml_optional("vIBS", _d2(g.v_ibs) if g.v_ibs else None),
@@ -715,7 +755,9 @@ def _det_block(line: BRInvoiceLine, n_item: int, *, omit_icms: bool = False) -> 
         xml_element("qTrib", _qty(line.q_trib)),
         xml_element("vUnTrib", _unit_price(line.v_un_trib)),
         xml_element("indTot", line.ind_tot),
+        xml_optional("indBemMovelUsado", line.ind_bem_movel_usado),
         xml_optional("cAtivSN", line.c_ativ_sn),
+        _ident_prod_xml(line.ident_prod),
     ]
     prod = xml_element("prod", "".join(prod_parts), unsafe=True)
 
@@ -730,7 +772,8 @@ def _det_block(line: BRInvoiceLine, n_item: int, *, omit_icms: bool = False) -> 
     ]
     imposto = xml_element("imposto", "".join(p for p in imposto_parts if p), unsafe=True)
 
-    return xml_element("det", prod + imposto, attrs={"nItem": str(n_item)}, unsafe=True)
+    v_item = xml_optional("vItem", _d2(line.v_item) if line.v_item else None)
+    return xml_element("det", prod + imposto + v_item, attrs={"nItem": str(n_item)}, unsafe=True)
 
 
 # ICMS variants whose group always carries a vBC/vICMS pair (CST 90 / CSOSN 900

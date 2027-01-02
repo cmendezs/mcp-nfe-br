@@ -40,7 +40,7 @@ def test_is_block_emitted_when_set() -> None:
     )
     xml = NFeGenerator().generate(make_nfe(lines=[line]))
     assert "<IS>" in xml
-    assert "<cstIS>000</cstIS>" in xml
+    assert "<CSTIS>000</CSTIS>" in xml
     assert "<vIS>10.00</vIS>" in xml
 
 
@@ -54,7 +54,7 @@ def test_is_block_partial_fields_omitted() -> None:
     xml = NFeGenerator().generate(make_nfe(lines=[line]))
     assert "<IS>" in xml
     assert "<vIS>5.00</vIS>" in xml
-    assert "<cstIS>" not in xml
+    assert "<CSTIS>" not in xml
 
 
 # ---------------------------------------------------------------------------

@@ -93,9 +93,9 @@ def br__validate_cte_xml(
     """Validate a CT-e XML (modelo 57, schema 4.00) against the bundled PL_CTe_400 XSD.
 
     `CTeXSDValidator` selects the schema automatically: documents without a
-    `<ds:Signature>` are validated against the unsigned derivative; signed
+    `<Signature>` are validated against the unsigned derivative; signed
     documents are validated against the unmodified official schema, which
-    requires `<ds:Signature>`.
+    requires `<Signature>`.
 
     Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
     """

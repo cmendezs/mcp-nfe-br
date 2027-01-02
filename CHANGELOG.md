@@ -11,6 +11,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.14.0] - 2027-01-02
+
+### Added
+- NF-e/NFC-e: schema package `PL_010i_v1.03` (NT 2025.002 v1.62) replaces the previous bundled layout.
+- NF-e/NFC-e: `emit/gIdentificacaoAdicional`, `emit/gContranotaPR`, `dest/cCIBObra`, `dest/gIdentificacaoAdicional`, `prod/indBemMovelUsado`, `prod/identProd`, `det/vItem`, `gIBSCBS/gRedBC`, `gCBS/indTransicao408`, and `IS/uTrib` with `IS/qTrib`.
+- NF-e/NFC-e: stateless validation rules of NT 2025.002 v1.62, applied from the date of each rule according to `dhEmi` and `tpAmb` (production / homologação):
+  - 2026-12-14 / 2026-12-07: UB16a-10.
+  - 2027-03-22 / 2027-02-22: C24-10, C25-10, C26-10, C26-20, C27-10, E22-10, E23-10, UB16a-20, UB16a-30, UB16b-10, UB16c-10, UB56a-10, UB56a-20.
+  - 2027-04-26 / 2027-03-29: I17c-10, VB01-05, W60-05, W60-10, and UB12-05 in homologação only.
+- The format of the additional CPF and CNPJ is always checked (C24-20, C25-20, E22-20, E23-20).
+
+### Changed
+- NT 2026.007 v1.12 (production 2027-01-18): an emitter without `emit/IE` may inform ICMS on imports (CFOP starting with `3`).
+- Lower-bound pin on `mcp-einvoicing-core` raised to `>=1.46.1`.
+- The source distribution no longer contains `specs/`.
+
+### Fixed
+- NF-e/NFC-e: documents with Imposto Seletivo did not validate against the schema. `CSTIS` and `adRemIS` were emitted as `cstIS` and `pISEspec`.
+
+### Not included
+- NF-e events (NT 2026.011), NT 2026.012 (final price fields) and NT 2026.013 (new Imposto Seletivo layout and rules). The fields of the last two are not in `PL_010i_v1.03`.
+- `nDPI`, `DFeReferenciado`, `gPagAntecipado`, `gTransfCred`, `gEstornoCred` and `gCredPresOper`.
+- Rules that need SEFAZ data, `gCompraGov`, `tpNFDebito`/`tpNFCredito` or the `cClassTrib` indicator tables.
+
+---
+
 ## [0.13.3] - 2026-12-31
 
 ### Security

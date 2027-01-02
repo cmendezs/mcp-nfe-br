@@ -148,7 +148,12 @@ def test_sign_nfe_wrong_password_does_not_log_password(
 
 
 def test_generate_nfe_ub12_10_warning_present() -> None:
-    """BR-TL-4: br__generate_nfe must include UB12-10 activation-date warning."""
+    """The UB12-10 warning states what NT 2025.002 v1.62 says."""
     result = br__generate_nfe(make_nfe().model_dump(mode="json"))
     warnings = result.get("warnings", [])
-    assert any("UB12-10" in w for w in warnings), "UB12-10 warning must appear in br__generate_nfe"
+    warning = next(w for w in warnings if "UB12-10" in w)
+    assert "v1.62" in warning
+    assert "implementação futura para produção" in warning
+    assert "antes de 2027" in warning
+    for stale in ("v1.50", "2026-08-03", "2027-01-04", "[NEED", "BR-"):
+        assert stale not in warning

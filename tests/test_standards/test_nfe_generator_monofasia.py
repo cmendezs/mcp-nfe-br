@@ -1,6 +1,6 @@
 """IBS/CBS monofásico (`gIBSCBSMono`, `TMonofasia` v1.50) — BR-NFE-RTC-2.
 
-XSD-validating tests against the bundled PL_010h_v1.03 schema (identical `TMonofasia`
+XSD-validating tests against the bundled PL_010i_v1.03 schema (identical `TMonofasia`
 definition to PL_010f_v1.04 / NT 2025.002 v1.50).
 """
 

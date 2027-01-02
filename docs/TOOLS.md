@@ -240,7 +240,7 @@ Returns a dict with:
 Gerar um DPS não assinado para NFS-e Nacional (ADN), schema v1.01.
 
 O DPS (Declaração de Prestação de Serviços) gerado não contém
-``<ds:Signature>`` — assine-o com ``br__sign_nfse`` antes de submeter
+``<Signature>`` — assine-o com ``br__sign_nfse`` antes de submeter
 ao ADN via ``br__submit_nfse``.
 
 Returns a dict with:
@@ -257,7 +257,7 @@ Returns a dict with:
 Apply an ICP-Brasil enveloped XML-DSig signature to an NF-e/NFC-e XML.
 
 Signs `<infNFe>` per MOC 7.0 Table 4-2 (RSA-SHA1 / SHA-1, enveloped
-transform, `ds:Signature` appended as the last child of `<NFe>`) using
+transform, `Signature` appended as the last child of `<NFe>`) using
 `mcp_nfe_br.standards.nfe_signer.build_nfe_signer`.
 
 Only ICP-Brasil A1 (PKCS#12 file-based) certificates are supported.
@@ -276,7 +276,7 @@ Returns a dict with ``xml`` (the signed document) or ``error``.
 
 Aplicar assinatura XML-DSig ICP-Brasil ao DPS da NFS-e Nacional.
 
-Assina o elemento ``<infDPS>`` com enveloped ``ds:Signature`` adicionada
+Assina o elemento ``<infDPS>`` com enveloped ``Signature`` adicionada
 como último filho de ``<DPS>``, usando
 ``mcp_nfe_br.standards.nfse_signer.build_nfse_signer``.
 
@@ -399,9 +399,9 @@ Validate a Brazilian CPF (individual taxpayer ID).
 Validate a CT-e XML (modelo 57, schema 4.00) against the bundled PL_CTe_400 XSD.
 
 `CTeXSDValidator` selects the schema automatically: documents without a
-`<ds:Signature>` are validated against the unsigned derivative; signed
+`<Signature>` are validated against the unsigned derivative; signed
 documents are validated against the unmodified official schema, which
-requires `<ds:Signature>`.
+requires `<Signature>`.
 
 Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
 
@@ -412,12 +412,12 @@ Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
 
 ## `br__validate_nfe_xml`
 
-Validate an NF-e/NFC-e XML (modelo 55/65, schema 4.00) against the bundled PL_010d XSD.
+Validate an NF-e/NFC-e XML (modelo 55/65, schema 4.00) against the bundled PL_010i_v1.03 XSD.
 
 `NFeXSDValidator` selects the schema automatically: documents without a
-`<ds:Signature>` are validated against the unsigned derivative; signed
+`<Signature>` are validated against the unsigned derivative; signed
 documents (produced by `br__sign_nfe`) are validated against the
-unmodified official schema, which requires `<ds:Signature>`.
+unmodified official schema, which requires `<Signature>`.
 
 Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
 
@@ -431,8 +431,8 @@ Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
 Validar um DPS ou NFSe contra o XSD v1.01 do ADN.
 
 Seleciona automaticamente o schema com base no elemento raiz:
-- ``<DPS>`` → valida contra ``DPS_v1.01.xsd`` (``<ds:Signature>`` opcional)
-- ``<NFSe>`` → valida contra ``NFSe_v1.01.xsd`` (``<ds:Signature>`` obrigatória)
+- ``<DPS>`` → valida contra ``DPS_v1.01.xsd`` (``<Signature>`` opcional)
+- ``<NFSe>`` → valida contra ``NFSe_v1.01.xsd`` (``<Signature>`` obrigatória)
 
 Returns a dict with ``valid``, ``errors``, ``warnings``, and ``schema_version``.
 

@@ -1,4 +1,4 @@
-"""Tests for NFeXSDValidator (PL_010d, unsigned variant)."""
+"""Tests for NFeXSDValidator (PL_010i_v1.03, unsigned variant)."""
 
 from __future__ import annotations
 
@@ -71,4 +71,4 @@ def test_validate_accepts_bytes() -> None:
 
 def test_schema_version_metadata() -> None:
     result = NFeXSDValidator().validate(NFeGenerator().generate(make_nfe()))
-    assert "PL_010d" in result.metadata["schema_version"]
+    assert "PL_010i" in result.metadata["schema_version"]

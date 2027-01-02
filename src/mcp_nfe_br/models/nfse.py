@@ -8,7 +8,7 @@ the signed NFSe document.
 
 DPS structure (`TCDPS` in tiposComplexos_v1.01.xsd `[Verified locally]`):
 - ``<DPS versao="1.01">`` → root element
-  - ``<infDPS Id="DPS...">`` → signed element (optional ``<ds:Signature>``)
+  - ``<infDPS Id="DPS...">`` → signed element (optional ``<Signature>``)
     - fields: tpAmb, dhEmi, verAplic, serie, nDPS, dCompet, tpEmit, cLocEmi,
               optional subst, prest, optional toma/interm, serv, valores,
               optional IBSCBS

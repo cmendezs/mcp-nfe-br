@@ -1,26 +1,19 @@
 """XSD validation for NF-e/NFC-e (modelo 55/65, schema 4.00) documents.
 
-Two schema variants are bundled under ``mcp_nfe_br/schemas/nfe/``, both
-derived from the official PL_010d package and patched with the PL_010e_v1.02
-delta (`tpImp=6`, redefined `tpEmis=9`/`indPres=4`, `cIndOp`, `ISUFEmit`, and
-the 0-5 `cMsg`/`xMsg` alert group in `protNFe` — BR-NFE-2026-08, verified
-against the official `PL_010e_v1.02.zip` schema package), further patched
-with the PL_010f_v1.04 delta (NT 2026.007 v1.00: `emit/IE` becomes optional
-for taxpayers exclusively subject to IBS/CBS — produção 2026-11-16 per NT 2026.007 v1.11;
-`vNFTot` type renamed `TDec_1302Opc` → `TDec_1302`, cosmetic — verified
-against the official `PL_010f_v1.04.zip` schema package):
+Two schema variants are bundled under ``mcp_nfe_br/schemas/nfe/``, both from
+the official PL_010i_v1.03 package (NT 2025.002 v1.62):
 
 - ``nfe_v4.00_unsigned.xsd`` / ``leiauteNFe_v4.00_unsigned.xsd`` — a
-  derivative where ``<ds:Signature>`` (last child of ``<NFe>``) is changed
+  derivative where ``<Signature>`` (last child of ``<NFe>``) is changed
   from mandatory to ``minOccurs="0"``. Used for documents produced by
   `NFeGenerator`, which emits unsigned `<NFe><infNFe>…</infNFe></NFe>`.
 - ``nfe_v4.00.xsd`` / ``leiauteNFe_v4.00.xsd`` — the unmodified official
-  schema, where `<ds:Signature>` is mandatory. Used once
+  schema, where `<Signature>` is mandatory. Used once
   `mcp_nfe_br.standards.nfe_signer` has applied an ICP-Brasil XML-DSig
   signature (v0.3.0 item 1).
 
 `NFeXSDValidator` selects between the two automatically: if the document's
-`<NFe>` root contains a `<ds:Signature>` child, it is validated against the
+`<NFe>` root contains a `<Signature>` child, it is validated against the
 official (signed) schema; otherwise against the unsigned derivative.
 """
 
@@ -35,13 +28,9 @@ from mcp_einvoicing_core.xml_utils import safe_fromstring, safe_parser
 _SCHEMA_PACKAGE = "mcp_nfe_br.schemas.nfe"
 _SCHEMA_FILE_UNSIGNED = "nfe_v4.00_unsigned.xsd"
 _SCHEMA_FILE_SIGNED = "nfe_v4.00.xsd"
-_SCHEMA_VERSION_UNSIGNED = (
-    "NF-e/NFC-e 4.00 (PL_010d / NT 2026.004 + PL_010e_v1.02 + PL_010f_v1.04 delta "
-    "(NT 2026.007 v1.00), unsigned variant)"
-)
+_SCHEMA_VERSION_UNSIGNED = "NF-e/NFC-e 4.00 (PL_010i_v1.03 / NT 2025.002 v1.62, unsigned variant)"
 _SCHEMA_VERSION_SIGNED = (
-    "NF-e/NFC-e 4.00 (PL_010d / NT 2026.004 + PL_010e_v1.02 + PL_010f_v1.04 delta "
-    "(NT 2026.007 v1.00), official signed schema)"
+    "NF-e/NFC-e 4.00 (PL_010i_v1.03 / NT 2025.002 v1.62, official signed schema)"
 )
 
 _DS_SIGNATURE = "{http://www.w3.org/2000/09/xmldsig#}Signature"
@@ -55,10 +44,10 @@ def _load_schema(schema_file: str) -> etree.XMLSchema:
 
 
 class NFeXSDValidator(BaseDocumentValidator):
-    """Validates NF-e/NFC-e 4.00 XML against the bundled PL_010d XSD.
+    """Validates NF-e/NFC-e 4.00 XML against the bundled PL_010i_v1.03 XSD.
 
     Automatically selects the unsigned derivative or the official
-    (signature-required) schema based on whether `<ds:Signature>` is present.
+    (signature-required) schema based on whether `<Signature>` is present.
     """
 
     def __init__(self) -> None:

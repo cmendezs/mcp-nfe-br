@@ -10,19 +10,14 @@ See the package's own compliance reference for the verified field-level
 reference (decimal types, CNPJ/CPF formats, access-key structure, schema versions).
 
 Field-level structure (groups `ide`, `emit`, `dest`, `det`, `total`,
-`transp`, `pag`) is `[Verified locally]` against
-`schemas/nfe/leiauteNFe_v4.00.xsd` (PL_010d).
+`transp`, `pag`) follows `schemas/nfe/leiauteNFe_v4.00.xsd` (PL_010i_v1.03).
 
-IBS/CBS/Imposto Seletivo (Grupo UB/W03, NT 2025.002-RTC) item-level
-(`BRGrupoImpostoSeletivo`/`BRGrupoIBSCBS`) and document-level
-(`BRGrupoIBSCBSTot`) field groups are modeled as `Optional` per
-`[Verified locally]` against `NT_2025.002_v1.50_RTC_NF-e_IBS_CBS_IS.pdf`.
-The monofásico group (`gIBSCBSMono`, `TMonofasia` v1.50) and its `gMono` totals
-are modeled in `mcp_nfe_br.models.monofasia`. Several diferimento/devolução/
-redução/Suframa subgroups remain
-`[NEED: not yet modeled, see br.md "Known gaps"]`, and the mandatory-validation
-activation date (rule UB12-10) is `[NEED: still "Implementação futura" with no
-concrete date as of NT 2025.002 v1.50 — do not hardcode]`.
+IBS/CBS/Imposto Seletivo (Grupo UB/W03) item and total groups are optional.
+The monofásico group (`gIBSCBSMono`) and its `gMono` totals are modeled in
+`mcp_nfe_br.models.monofasia`. Validation rules with a future activation date
+apply from `dhEmi` onwards according to `tpAmb` (NT 2025.002 v1.62). Rule
+UB12-10 (IBS/CBS group mandatory) has no production date in v1.62 and is not
+enforced.
 """
 
 from __future__ import annotations
@@ -36,6 +31,22 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from mcp_nfe_br.models.monofasia import BRGrupoIBSCBSMono, BRGrupoMonoTot
 from mcp_nfe_br.utils.document_ids import validate_cnpj, validate_cpf
+
+
+def _decimal_or_none(value: str | None) -> Decimal | None:
+    if value is None:
+        return None
+    try:
+        return Decimal(value)
+    except InvalidOperation:
+        return None
+
+
+# Production and homologação (test) activation dates of validation rules, ISO dates.
+# Source: NT 2025.002-RTC v1.62, "Histórico de Alterações / Cronograma" and the notes of each rule.
+_RULES_DEC_2026 = ("2026-12-14", "2026-12-07")
+_RULES_MAR_2027 = ("2027-03-22", "2027-02-22")
+_RULES_APR_2027 = ("2027-04-26", "2027-03-29")
 
 
 class NFeModelo(StrEnum):
@@ -132,6 +143,44 @@ class BREmitente(BaseModel):
         ),
     )
 
+    cpf_adicional: str | None = Field(
+        default=None,
+        description="CPF adicional do emitente identificado por CNPJ (C24, NT 2025.002 v1.62)",
+    )
+    cnpj_adicional: str | None = Field(
+        default=None,
+        description="CNPJ adicional do emitente identificado por CPF (C25, NT 2025.002 v1.62)",
+    )
+    ind_op_cn: str | None = Field(
+        default=None,
+        pattern=r"^[1-5]$",
+        description=(
+            "Tipo de operação da contranota de produtor rural (gContranotaPR/cIndOpCN, C27, "
+            "NT 2025.002 v1.62). Os valores 1, 2 e 3 exigem NFref, que este pacote não gera."
+        ),
+    )
+
+    @field_validator("cpf_adicional")
+    @classmethod
+    def check_cpf_adicional(cls, v: str | None) -> str | None:
+        if v is not None and not validate_cpf(v):
+            raise ValueError(f"C24-20: CPF adicional do emitente inválido: {v!r}")
+        return v
+
+    @field_validator("cnpj_adicional")
+    @classmethod
+    def check_cnpj_adicional(cls, v: str | None) -> str | None:
+        if v is not None and not validate_cnpj(v):
+            raise ValueError(f"C25-20: CNPJ adicional do emitente inválido: {v!r}")
+        return v
+
+    @model_validator(mode="after")
+    def check_single_documento_adicional(self) -> BREmitente:
+        """`gIdentificacaoAdicional` is a choice (`TIdentificacaoAdicional`)."""
+        if self.cpf_adicional and self.cnpj_adicional:
+            raise ValueError("gIdentificacaoAdicional: informar cpf_adicional ou cnpj_adicional.")
+        return self
+
     @model_validator(mode="after")
     def check_tp_regime_ibscbs_vs_crt(self) -> BREmitente:
         """NT 2026.005 §2.1: CRT 1/2 only allows `tpRegimeIBSCBS=1`; CRT 3 only
@@ -198,6 +247,41 @@ class BRDestinatario(BaseModel):
     )
     ie: str | None = Field(default=None, description="Inscrição Estadual do destinatário")
     email: str | None = Field(default=None, description="E-mail do destinatário")
+    c_cib_obra: str | None = Field(
+        default=None,
+        min_length=12,
+        max_length=12,
+        description="CNO ou código CIB da obra (cCIBObra, E20, NT 2025.002 v1.62)",
+    )
+    cpf_adicional: str | None = Field(
+        default=None,
+        description="CPF adicional do destinatário identificado por CNPJ (E22)",
+    )
+    cnpj_adicional: str | None = Field(
+        default=None,
+        description="CNPJ adicional do destinatário identificado por CPF (E23)",
+    )
+
+    @field_validator("cpf_adicional")
+    @classmethod
+    def check_cpf_adicional(cls, v: str | None) -> str | None:
+        if v is not None and not validate_cpf(v):
+            raise ValueError(f"E22-20: CPF adicional do destinatário inválido: {v!r}")
+        return v
+
+    @field_validator("cnpj_adicional")
+    @classmethod
+    def check_cnpj_adicional(cls, v: str | None) -> str | None:
+        if v is not None and not validate_cnpj(v):
+            raise ValueError(f"E23-20: CNPJ adicional do destinatário inválido: {v!r}")
+        return v
+
+    @model_validator(mode="after")
+    def check_single_documento_adicional(self) -> BRDestinatario:
+        """`gIdentificacaoAdicional` is a choice (`TIdentificacaoAdicional`)."""
+        if self.cpf_adicional and self.cnpj_adicional:
+            raise ValueError("gIdentificacaoAdicional: informar cpf_adicional ou cnpj_adicional.")
+        return self
 
     @field_validator("cnpj")
     @classmethod
@@ -239,9 +323,8 @@ class BRGrupoImpostoSeletivo(BaseModel):
 
     `[Verified locally]` field set against
     ``NT_2025.002_v1.50_RTC_NF-e_IBS_CBS_IS.pdf`` (table "Grupo UB", #324.01-324.11).
-    Activation: `[NEED: rule UB12-10 ("Não informado grupo de imposto IBS e
-    CBS") is listed in v1.50 as "Implementação futura" with no concrete date
-    after multiple revisions (v1.30-v1.40) — do not hardcode a mandatory date]`.
+    Rule UB12-10 (IBS/CBS group mandatory) has no production date in NT
+    2025.002 v1.62 and is not enforced.
     """
 
     cst_is: str | None = Field(
@@ -256,8 +339,12 @@ class BRGrupoImpostoSeletivo(BaseModel):
     p_is: str | None = Field(default=None, description="Alíquota do Imposto Seletivo, % (UB06)")
     p_is_espec: str | None = Field(
         default=None,
-        description="Alíquota específica por unidade de medida apropriada, % (UB07)",
+        description="Alíquota específica por unidade de medida, adRemIS (UB07)",
     )
+    u_trib: str | None = Field(
+        default=None, min_length=1, max_length=6, description="Unidade tributável do IS (UB09)"
+    )
+    q_trib: str | None = Field(default=None, description="Quantidade tributável do IS (UB10)")
     v_is: str | None = Field(default=None, description="Valor do Imposto Seletivo (UB11)")
 
 
@@ -302,7 +389,38 @@ class BRGrupoCBS(BaseModel):
     """
 
     p_cbs: str | None = Field(default=None, description="Alíquota da CBS, % (UB56)")
+    ind_transicao_408: bool = Field(
+        default=False,
+        description=(
+            "Fornecimento na situação do art. 408 da LC 214/2025, tributado por PIS e COFINS "
+            "(indTransicao408, UB56a)"
+        ),
+    )
     v_cbs: str | None = Field(default=None, description="Valor da CBS (UB67)")
+
+
+class BRGrupoRedBC(BaseModel):
+    """Redução da base de cálculo do IBS e CBS (`gRedBC`, UB16a, NT 2025.002 v1.62),
+    for sales and resales of used capital goods (`indBemMovelUsado` 2 or 3)."""
+
+    v_red_bc_ibs: str | None = Field(default=None, description="vRedBCIBS (UB16b)")
+    v_red_bc_cbs: str | None = Field(default=None, description="vRedBCCBS (UB16c)")
+
+
+class BRIdentProd(BaseModel):
+    """Identificação do produto (`prod/identProd`, LC01, NT 2025.002 v1.62)."""
+
+    tp_ident_prod: str | None = Field(
+        default=None,
+        pattern=r"^(01|02|03|04|05|90|91|99)$",
+        description="Tipo da identificação: 04=IMEI (obrigatório para NCM 85171300), etc.",
+    )
+    c_ident_prod: list[str] = Field(
+        default_factory=list, max_length=500, description="Códigos de identificação (LC03)"
+    )
+    ind_automotor: str | None = Field(
+        default=None, pattern=r"^[01]$", description="Veículo automotor: 0=não, 1=sim (LC04)"
+    )
 
 
 class BRGrupoIBSCBS(BaseModel):
@@ -326,6 +444,9 @@ class BRGrupoIBSCBS(BaseModel):
         description="Indicador de natureza de operação de doação: '1' quando doação (UB14a)",
     )
     v_bc: str | None = Field(default=None, description="Base de cálculo do IBS e CBS (UB16)")
+    g_red_bc: BRGrupoRedBC | None = Field(
+        default=None, description="Redução da base de cálculo (gRedBC, UB16a)"
+    )
     ibs_uf: BRGrupoIBSUF | None = Field(
         default=None, description="Grupo de informações do IBS para a UF (UB17)"
     )
@@ -353,11 +474,12 @@ class BRGrupoIBSCBS(BaseModel):
     def check_mono_excludes_gibscbs(self) -> BRGrupoIBSCBS:
         """`gIBSCBS` and `gIBSCBSMono` are alternatives in the `TTribNFe` choice."""
         if self.g_ibscbs_mono is not None and any(
-            v is not None for v in (self.v_bc, self.ibs_uf, self.ibs_mun, self.v_ibs, self.cbs)
+            v is not None
+            for v in (self.v_bc, self.g_red_bc, self.ibs_uf, self.ibs_mun, self.v_ibs, self.cbs)
         ):
             raise ValueError(
-                "gIBSCBSMono é alternativo ao grupo gIBSCBS: não informar v_bc, ibs_uf, ibs_mun, "
-                "v_ibs ou cbs junto com g_ibscbs_mono."
+                "gIBSCBSMono é alternativo ao grupo gIBSCBS: não informar v_bc, g_red_bc, ibs_uf, "
+                "ibs_mun, v_ibs ou cbs junto com g_ibscbs_mono."
             )
         return self
 
@@ -558,6 +680,22 @@ class BRInvoiceLine(InvoiceLineItem):
             "Código de atividade do Simples Nacional (I17d cAtivSN, NT 2026.005): 01, 02, 03, "
             "04 ou 90. Somente para optante do Simples Nacional ou com opção pendente."
         ),
+    )
+
+    ind_bem_movel_usado: str | None = Field(
+        default=None,
+        pattern=r"^[123]$",
+        description=(
+            "Bem móvel usado (I17c): 1=aquisição/revenda de bem móvel usado, 2=venda de bens de "
+            "capital usados, 3=revenda de bens de capital"
+        ),
+    )
+    ident_prod: BRIdentProd | None = Field(
+        default=None, description="Identificação do produto (identProd, LC01)"
+    )
+    v_item: str | None = Field(
+        default=None,
+        description="Valor total do item (det/vItem, VB01), a sua parte no total da nota",
     )
 
     icms_orig: str = Field(
@@ -805,8 +943,8 @@ class BRInvoice(InvoiceDocument):
         default=None,
         description=(
             "Valor total da NF-e considerando os impostos por fora IBS, CBS e "
-            "IS (W60). `[NEED: rule W60-05/W60-10 listed as 'Implementação "
-            "futura' in NT 2025.002 v1.50 — do not treat as mandatory]`."
+            "IS (W60). Regras W60-05 e W60-10 (NT 2025.002 v1.62) verificadas a partir "
+            "de 2027-04-26 (produção) e 2027-03-29 (homologação)."
         ),
     )
 
@@ -825,7 +963,8 @@ class BRInvoice(InvoiceDocument):
         - C17-42 (cStat 156): NFC-e (modelo 65) is forbidden (the NT lifts it from 2033);
         - C17-43 (157): the emitter must be identified by CNPJ;
         - C18-50 (158): `emit/IEST` is forbidden;
-        - N01-10 (161): no ICMS group, except `finNFe=4` (devolução);
+        - N01-10 (161): no ICMS group, except `finNFe=4` (devolução) and, since NT 2026.007
+          v1.12 (production 2027-01-18), imports (CFOP starting with "3");
         - UB12-11 (162): every item must carry the IBS/CBS group.
 
         Not checked here (stateful or table-driven, SEFAZ-side): CCC/LCC-RFB lookups
@@ -854,10 +993,10 @@ class BRInvoice(InvoiceDocument):
                     f"UB12-11: grupo IBS/CBS obrigatório para contribuinte exclusivo do IBS/CBS "
                     f"(item {n})."
                 )
-            if self.fin_nfe != "4" and line.icms_cst is not None:
+            if self.fin_nfe != "4" and not line.cfop.startswith("3") and line.icms_cst is not None:
                 raise ValueError(
                     f"N01-10: proibido informar ICMS para contribuinte exclusivo do IBS/CBS "
-                    f"(item {n}), exceto finNFe=4."
+                    f"(item {n}), exceto finNFe=4 ou importação (CFOP 3.xxx)."
                 )
         return self
 
@@ -933,6 +1072,118 @@ class BRInvoice(InvoiceDocument):
                 )
         except InvalidOperation:
             return self
+        return self
+
+    def _rules_active(self, dates: tuple[str, str]) -> bool:
+        """True when rules with these (production, homologação) dates apply to `dh_emi`."""
+        producao, homologacao = dates
+        start = producao if self.tp_amb == TipoAmbiente.PRODUCAO else homologacao
+        return self.dh_emi[:10] >= start
+
+    @model_validator(mode="after")
+    def check_rules_identificacao_2027(self) -> BRInvoice:
+        """NT 2025.002 v1.62 rules of 22/03/2027: C24-10, C25-10, C26-10, C26-20, C27-10,
+        E22-10, E23-10. C27-20 needs the referenced NF-e and is not checked."""
+        if not self._rules_active(_RULES_MAR_2027):
+            return self
+        emit, dest = self.emitente, self.destinatario
+        if emit.cpf and emit.cpf_adicional:
+            raise ValueError("C24-10: CPF adicional informado para emitente identificado por CPF.")
+        if emit.cnpj and emit.cnpj_adicional:
+            raise ValueError(
+                "C25-10: CNPJ adicional informado para emitente identificado por CNPJ."
+            )
+        if dest and dest.cpf and dest.cpf_adicional:
+            raise ValueError(
+                "E22-10: CPF adicional informado para destinatário identificado por CPF."
+            )
+        if dest and dest.cnpj and dest.cnpj_adicional:
+            raise ValueError(
+                "E23-10: CNPJ adicional informado para destinatário identificado por CNPJ."
+            )
+        if emit.ind_op_cn is not None:
+            if self.modelo == NFeModelo.NFCE:
+                raise ValueError("C26-10: gContranotaPR não é permitido na NFC-e.")
+            if self.tipo_operacao != TipoOperacao.ENTRADA or self.fin_nfe != "1":
+                raise ValueError("C26-20: gContranotaPR exige tpNF=0 e finNFe=1.")
+            if emit.ind_op_cn in ("1", "2", "3"):
+                raise ValueError(
+                    "C27-10: cIndOpCN 1, 2 ou 3 exige NF-e referenciada (NFref), que este pacote "
+                    "não gera."
+                )
+        return self
+
+    @model_validator(mode="after")
+    def check_rules_bem_usado(self) -> BRInvoice:
+        """UB16a-10 (14/12/2026); UB16a-20, UB16a-30, UB16b-10, UB16c-10 (22/03/2027);
+        I17c-10 (26/04/2027), NT 2025.002 v1.62."""
+        for n, line in enumerate(self.lines, start=1):
+            used = line.ind_bem_movel_usado
+            if (
+                used is not None
+                and self.modelo == NFeModelo.NFCE
+                and self._rules_active(_RULES_APR_2027)
+            ):
+                raise ValueError(f"I17c-10: indBemMovelUsado não permitido na NFC-e (item {n}).")
+            group = line.ibs_cbs
+            if group is None:
+                continue
+            red = group.g_red_bc
+            if red is not None and used not in ("2", "3") and self._rules_active(_RULES_DEC_2026):
+                raise ValueError(f"UB16a-10: gRedBC exige indBemMovelUsado 2 ou 3 (item {n}).")
+            if not self._rules_active(_RULES_MAR_2027):
+                continue
+            has_gibscbs = group.v_bc is not None
+            if used in ("2", "3") and has_gibscbs and red is None:
+                raise ValueError(f"UB16a-20: gRedBC não informado (item {n}).")
+            if red is None:
+                continue
+            if red.v_red_bc_ibs is None and red.v_red_bc_cbs is None:
+                raise ValueError(f"UB16a-30: gRedBC sem vRedBCIBS nem vRedBCCBS (item {n}).")
+            v_bc = _decimal_or_none(group.v_bc)
+            for rule, value in (("UB16b-10", red.v_red_bc_ibs), ("UB16c-10", red.v_red_bc_cbs)):
+                reduction = _decimal_or_none(value)
+                if v_bc is not None and reduction is not None and reduction > v_bc:
+                    raise ValueError(f"{rule}: redução maior que vBC (item {n}).")
+        return self
+
+    @model_validator(mode="after")
+    def check_rules_transicao_408(self) -> BRInvoice:
+        """UB56a-10 and UB56a-20 (22/03/2027), NT 2025.002 v1.62."""
+        if not self._rules_active(_RULES_MAR_2027):
+            return self
+        for n, line in enumerate(self.lines, start=1):
+            cbs = line.ibs_cbs.cbs if line.ibs_cbs else None
+            if cbs is None or not cbs.ind_transicao_408:
+                continue
+            if self.modelo == NFeModelo.NFCE:
+                raise ValueError(f"UB56a-10: indTransicao408 não permitido na NFC-e (item {n}).")
+            if self.fin_nfe not in ("1", "2"):
+                raise ValueError(f"UB56a-20: indTransicao408 exige finNFe 1 ou 2 (item {n}).")
+        return self
+
+    @model_validator(mode="after")
+    def check_rules_totais_item(self) -> BRInvoice:
+        """VB01-05, W60-05, W60-10 (production 26/04/2027, homologação 29/03/2027) and
+        UB12-05 (homologação 29/03/2027 only: production is "implementação futura")."""
+        if not self._rules_active(_RULES_APR_2027):
+            return self
+        if (
+            self.tp_amb == TipoAmbiente.HOMOLOGACAO
+            and self.fin_nfe == "3"
+            and any(line.ibs_cbs is not None for line in self.lines)
+        ):
+            raise ValueError("UB12-05: grupo IBSCBS não permitido em NF-e de ajuste (finNFe=3).")
+        for n, line in enumerate(self.lines, start=1):
+            if line.ibs_cbs is not None and line.ibs_cbs.v_bc is not None and line.v_item is None:
+                raise ValueError(f"VB01-05: vItem obrigatório quando há gIBSCBS (item {n}).")
+        if self.ibscbs_tot is not None and self.v_nf_tot is None:
+            raise ValueError("W60-05: vNFTot obrigatório quando há IBSCBSTot.")
+        total = _decimal_or_none(self.v_nf_tot)
+        items = [_decimal_or_none(line.v_item) for line in self.lines]
+        if total is not None and all(item is not None for item in items):
+            if total != sum((item for item in items if item is not None), Decimal("0")):
+                raise ValueError("W60-10: vNFTot difere da soma de vItem dos itens.")
         return self
 
     @model_validator(mode="after")
